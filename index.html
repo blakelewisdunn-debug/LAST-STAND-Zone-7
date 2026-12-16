@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LAST STAND: Zone 7</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#090e12;color:#e8edf0;font:15px system-ui,Arial;overflow:hidden}
+#game{display:block;width:100vw;height:100vh;background:#111}#hud{position:fixed;inset:12px 14px auto;display:flex;gap:10px;flex-wrap:wrap;pointer-events:none}
+.stat{background:#071017d9;border:1px solid #52616b;border-radius:7px;padding:7px 11px;font-weight:700;text-shadow:0 1px 2px #000}
+#hint{position:fixed;top:62px;left:14px;right:auto;bottom:auto;transform:none;background:#071017e8;border:1px solid #71808a;border-radius:8px;padding:7px 9px;text-align:left;width:min(190px,42vw);font-size:10px;line-height:1.38;box-shadow:0 5px 22px #0009}
+#staminaHud{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(320px,58vw);z-index:4;pointer-events:none;text-align:center;text-shadow:0 1px 3px #000}#staminaHud .label{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#c8eaff;margin-bottom:4px}#staminaTrack{height:13px;background:#071522e8;border:1px solid #8acfff;border-radius:9px;overflow:hidden;box-shadow:0 2px 12px #0009}#staminaFill{height:100%;width:100%;background:linear-gradient(90deg,#087bdc,#35c7ff);box-shadow:0 0 10px #159fff;transition:width .06s linear}#message{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:#071017e8;padding:8px 14px;border-radius:7px;opacity:0;transition:opacity .2s}
+#panel{position:fixed;inset:0;background:#05090ddd;display:grid;place-items:start center;padding:20px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch} .card{max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain;margin:auto}
+#panel.hidden{display:none}.card{max-width:650px;width:100%;background:#111b22;border:1px solid #71808a;border-radius:14px;padding:25px;box-shadow:0 15px 60px #000}
+h1{margin:0 0 5px;font-size:clamp(30px,6vw,52px);letter-spacing:2px;color:#d8e5eb}h2{margin:4px 0 12px;color:#a9c0ca}
+button{background:#a8c65a;color:#10150a;border:0;border-radius:8px;padding:12px 20px;font-weight:900;font-size:16px;cursor:pointer}button:hover{filter:brightness(1.1)}
+#shop{position:fixed;inset:0;z-index:5;background:#03080de8;display:grid;place-items:center;padding:18px}
+#shop.hidden{display:none}
+#medStation.hidden{display:none !important}
+.shop-card{width:min(680px,100%);max-height:90vh;overflow:auto;background:#111d25;border:1px solid #82939d;border-radius:14px;padding:22px;box-shadow:0 18px 65px #000}
+.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.shop-item{background:#1a2a33;border:1px solid #526875;border-radius:10px;padding:13px}
+.shop-item h3{margin:0 0 5px;color:#e4edf0}.shop-item p{margin:0 0 10px;color:#b9c5ca;font-size:13px;line-height:1.4}
+.shop-item button{width:100%;padding:9px;font-size:14px}
+.shop-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:520px){.shop-grid{grid-template-columns:1fr}.shop-card{padding:16px}}
+.small{color:#b9c5ca;line-height:1.5}.keys{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0}
+#cross{position:fixed;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:#e9f2e9;box-shadow:0 0 3px #000}
+#cross:before{width:12px;height:2px;top:5px}#cross:after{height:12px;width:2px;left:5px}
+@media(max-width:600px){.keys{grid-template-columns:1fr}#hint{top:58px;left:8px;right:auto;width:150px;font-size:9px;padding:6px 7px;line-height:1.3}}
+
+#armourPanel{position:fixed;left:12px;top:50%;transform:translateY(-35%);z-index:3;width:190px;background:#071017e8;border:1px solid #71808a;border-radius:9px;padding:10px;max-height:44vh;overflow:auto}
+#armourPanel h3{margin:0 0 7px;font-size:13px;color:#dce8ec}
+.armour-slot{display:flex;justify-content:space-between;gap:5px;padding:5px 6px;margin:4px 0;background:#15232b;border:1px solid #40545f;border-radius:5px;font-size:11px}
+#armourInventory{display:grid;gap:4px;margin-top:6px}
+.armour-item{width:100%;text-align:left;padding:6px 7px;font-size:10px;background:#263843;color:#e9f1f4;border:1px solid #536b78}
+.tier-common{border-color:#9aa7ad}.tier-uncommon{border-color:#58c77a}.tier-rare{border-color:#54a9ff}.tier-epic{border-color:#c078ed}.tier-legendary{border-color:#f2bd4b}.tier-mythic{border-color:#ff6b9d}.tier-ascendant{border-color:#72f0e5}\n.tier-label{font-weight:800}.tier-label.tier-common{color:#c2cbd0}.tier-label.tier-uncommon{color:#58e184}.tier-label.tier-rare{color:#69b7ff}.tier-label.tier-epic{color:#d28aff}.tier-label.tier-legendary{color:#ffd36b}.tier-label.tier-mythic{color:#ff8eb5}.tier-label.tier-ascendant{color:#8efff1}
+#bossBar{position:fixed;top:82px;left:50%;transform:translateX(-50%);width:min(430px,65vw);z-index:4;display:none;background:#160707e8;border:1px solid #ff5b54;border-radius:8px;padding:7px 10px;text-align:center}
+#bossBar strong{display:block;color:#ff7770;font-size:13px;margin-bottom:4px}
+#bossTrack{height:11px;background:#351313;border-radius:8px;overflow:hidden}
+#bossFill{height:100%;width:100%;background:linear-gradient(90deg,#a90000,#ff5146);transition:width .12s}
+@media(max-width:600px){#armourPanel{left:6px;top:auto;bottom:8px;transform:none;width:155px;max-height:34vh;padding:7px}#bossBar{top:145px}}
+
+#gameMenu.hidden{display:none!important}
+#gameMenu:not(.hidden){display:block}
+#gameMenu .menuTab{min-width:150px;padding:12px;background:#172a34;color:#fff;border:1px solid #64808e}
+#gameMenu .menuTab.active{background:#315b6a;border-color:#b9e8f5}
+#gameMenu .menuPane{background:#0b1820;border:1px solid #405866;border-radius:10px;padding:16px;min-height:260px}
+#gameMenu .menuPane.hidden{display:none}
+#menu-inventory #armourPanel{position:relative;left:auto;top:auto;bottom:auto;transform:none;width:min(100%,520px);max-height:none}
+#menu-map .mapCell{aspect-ratio:1;background:#12232b;min-width:5px}
+#menu-map .mapWall{background:#64717a}
+#menu-map .mapPlayer{background:#49e47c;border-radius:50%}
+#menu-map .mapEnemy{background:#e34b4b;border-radius:50%}
+#menu-map .mapBoss{background:#ff9b35;border-radius:50%}
+#menu-map .mapCell{display:grid;place-items:center;position:relative;font-size:clamp(6px,1.15vw,12px);line-height:1;font-weight:900;color:#fff;text-shadow:0 1px 3px #000;overflow:visible}
+#menu-map .mapPlayer{background:#49e47c!important;border-radius:2px;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);color:transparent;text-shadow:none;z-index:2}
+#menu-map .mapChest{background:#795126;color:#ffe19a;border:1px solid #ffd36b;border-radius:3px}
+#menu-map .mapLoot{background:#276b82;color:#b9f1ff;border:1px solid #8be7ff;border-radius:50%}
+#menu-map .mapExtract{background:#176b35;color:#baffc8;border:1px solid #5cff83;border-radius:50%}
+#menu-map .mapLegend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:#d6e0e4;margin-top:8px}
+#menu-map .mapLegend span{white-space:nowrap}
+#statStation:not(.hidden){display:grid !important}
+\n</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="gameMenu" class="hidden" style="position:fixed;inset:0;z-index:30;background:rgba(2,8,13,.96);color:#eef7fa;padding:22px;overflow:auto">
+ <div style="max-width:900px;margin:auto">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+   <h1 style="margin:0">ZONE 7 — MENU</h1><button id="menuClose">CLOSE [M]</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:18px 0">
+   <button class="menuTab" data-tab="inventory">🎒 INVENTORY</button>
+   <button class="menuTab" data-tab="map">🗺 MAP</button>
+   <button class="menuTab" data-tab="stats">📈 STATS</button>
+  </div>
+  <section id="menu-inventory" class="menuPane"><h2>INVENTORY</h2><p>View and equip your collected armour.</p><div id="menuInventoryMount"></div></section>
+  <section id="menu-map" class="menuPane hidden"><h2>RAID MAP</h2><p id="menuMapInfo">Current location</p><div id="menuMapGrid" style="display:grid;gap:1px;background:#25343b;padding:8px;border:1px solid #60717b;max-width:100%;overflow:auto"></div><div class="mapLegend"><span>🟩 ▲ You / direction</span><span>🟫 ▣ Chest</span><span>🔹 • Supplies</span><span>🟢 ✚ Extraction</span><span>🔴 Monster</span><span>🟠 Boss</span><span>⬜ Wall</span></div></section>
+  <section id="menu-stats" class="menuPane hidden"><h2>CHARACTER UPGRADES</h2><div id="menuStatsMount"></div></section>
+ </div>
+</div>
+
+<div id="hud">
+ <div class="stat">❤️ <span id="hp">100</span></div><div class="stat">🛡️ <span id="armor">50</span></div>
+ <div class="stat">🔫 <span id="ammo">30/120</span></div><div class="stat">🩹 MEDKITS <span id="medkitCount">0</span></div><div class="stat">💰 RAID <span id="cash">0</span></div><div class="stat">🏦 BANK <span id="bank">0</span></div>
+ <div class="stat">👥 SQUAD <span id="squadCount">1/4</span></div><div class="stat">👹 LEFT <span id="foes">0</span></div><div class="stat">🎯 EXTRACT <span id="killProgress">0/5</span></div><div class="stat">♻️ RAID <span id="raidProgress">0/20</span></div><div class="stat">✨ BUFF <span id="buffStatus">NONE</span></div><div class="stat"><span id="place">BUNKER</span></div>
+</div>
+
+<div id="staminaHud"><div class="label">STAMINA — HOLD SHIFT TO SPRINT</div><div id="staminaTrack"><div id="staminaFill"></div></div></div>
+ <div id="message"></div><div id="cross"></div>
+<div id="bossBar"><strong>RAID BOSS — <span id="bossHealthText">100%</span></strong><div id="bossTrack"><div id="bossFill"></div></div></div>
+<div id="armourPanel">
+ <h3>🛡 BODY ARMOUR</h3>
+ <div id="armourSlots"></div>
+ <h3 style="margin-top:9px">🎒 ARMOUR INVENTORY</h3>
+ <div id="armourInventory"></div>
+ <p id="armourHint" style="font-size:10px;color:#b9c5ca;margin:6px 0 0">Defeat the raid boss to earn armour. Select an item to equip it.</p>
+</div>
+<div id="hint"><b>CONTROLS</b><br>SHIFT — Sprint (uses stamina)<br>W / S — Move<br>A / D — Strafe<br>← / → — Turn<br>↑ / ↓ — Look up/down (45°)<br>SPACE / Click — Shoot<br>E — Interact / open chests / loot / shop<br>R — Reload<br>G — Throw grenade<br>0 / 1 / 2 / 3 — Change owned weapon<br>P — Open map<br>L — Use medkit<br>M — Open menu (Inventory / Map / Stats)</div>
+<div id="shop" class="hidden">
+ <div class="shop-card">
+  <div class="shop-head"><div><h1 style="font-size:30px">BUNKER SHOP</h1><p class="small">Spend banked credits on supplies before your next raid.</p></div><div class="stat">🏦 BANK: <span id="shopBank">0</span></div></div>
+  <div class="shop-grid">
+   <div class="shop-item"><h3>🔫 Service pistol</h3><p>Your starter sidearm. Reliable but low damage. Always owned.</p><button disabled>STARTER WEAPON</button></div>
+   <div class="shop-item"><h3>⚔️ Assault rifle</h3><p>High rate of fire and stronger damage. Includes a full magazine.</p><button data-buy="weapon-rifle">BUY — 300 credits</button></div>
+   <div class="shop-item"><h3>💥 Shotgun</h3><p>Heavy close-range damage. Includes a full magazine.</p><button data-buy="weapon-shotgun">BUY — 450 credits</button></div>
+   <div class="shop-item"><h3>🎯 Sniper rifle</h3><p>Powerful precision weapon. Includes a full magazine.</p><button data-buy="weapon-sniper">BUY — 700 credits</button></div>
+   <div class="shop-item"><h3>🩹 Medical kit</h3><p>Carry one medical kit. Press L during a raid to restore up to 50 health.</p><button data-buy="med">BUY — 100 credits</button></div>
+   <div class="shop-item"><h3>🛡️ Armour plates</h3><p>Restore 50 armour. Cannot exceed 100 armour.</p><button data-buy="armor">BUY — 120 credits</button></div>
+   <div class="shop-item"><h3>🔫 Pistol ammunition</h3><p>Add 36 rounds to your reserve.</p><button data-buy="pistol">BUY — 40 credits</button></div>
+   <div class="shop-item"><h3>🔫 Rifle ammunition</h3><p>Add 60 rounds to your reserve.</p><button data-buy="rifle">BUY — 80 credits</button></div>
+   <div class="shop-item"><h3>💥 Shotgun shells</h3><p>Add 16 shells to your reserve.</p><button data-buy="shotgun">BUY — 80 credits</button></div>
+   <div class="shop-item"><h3>🎯 Sniper rounds</h3><p>Add 10 rounds to your reserve.</p><button data-buy="sniper">BUY — 100 credits</button></div>
+   <div class="shop-item"><h3>💣 Fragmentation grenade</h3><p>Buy one grenade. Powerful blast with a long throwing range. Instantly kills normal monsters caught in the blast, but only lightly damages bosses.</p><button data-buy="grenade">BUY — 300 credits</button></div>
+    <div class="shop-item"><h3>📦 Field supply crate</h3><p>Add 120 reserve rounds for your currently equipped gun.</p><button data-buy="crate">BUY — 140 credits</button></div>
+  </div>
+  <p id="shopMessage" class="small">Choose an item to purchase. Purchases are saved automatically.</p>
+  <button id="closeShop" type="button">CLOSE SHOP</button>
+ </div>
+</div>
+<div id="medStation" class="hidden" style="position:fixed;inset:0;z-index:6;background:#03080de8;display:grid;place-items:center;padding:18px">
+ <div class="shop-card">
+  <div class="shop-head"><div><h1 style="font-size:30px">MEDKIT STATION</h1><p class="small">Choose what to restore. Payment comes from your banked credits.</p></div><div class="stat">🏦 BANK: <span id="medBank">0</span></div></div>
+  <div class="shop-grid">
+   <div class="shop-item"><h3>❤️ Restore health</h3><p>Fully restore your health to 100 HP.</p><button data-heal="health">HEAL — 80 credits</button></div>
+   <div class="shop-item"><h3>🛡️ Restore armour</h3><p>Fully restore your armour to 100.</p><button data-heal="armour">REPAIR — 100 credits</button></div>
+   <div class="shop-item"><h3>❤️🛡️ Restore both</h3><p>Fully restore health and armour.</p><button data-heal="both">HEAL BOTH — 160 credits</button></div>
+  </div>
+  <p id="medMessage" class="small">Select a treatment. You only pay if something is restored.</p>
+  <button id="closeMed" type="button">CLOSE STATION</button>
+ </div>
+</div>
+<div id="statStation" class="hidden" style="position:relative;width:100%;max-width:760px;margin:0 auto;padding:0;background:transparent;display:block">
+ <div class="shop-card" style="width:100%">
+  <h1 style="font-size:30px">STAT UPGRADES</h1>
+  <p class="small">Earn 3 stat points each time you eliminate every monster and the boss in a raid. Open the menu and spend points here whenever you want, including during a raid.</p>
+  <h2>Available points: <span id="statPoints">0</span></h2>
+  <div class="shop-grid">
+   <div class="shop-item"><h3>❤️ Health — Level <span id="level-health">0</span></h3><p>+20 maximum health per point.</p><button id="upgrade-health">UPGRADE — 1 POINT</button></div>
+   <div class="shop-item"><h3>🛡️ Defense — Level <span id="level-defense">0</span></h3><p>Take 5% less incoming damage per point.</p><button id="upgrade-defense">UPGRADE — 1 POINT</button></div>
+   <div class="shop-item"><h3>🧱 Armour — Level <span id="level-armour">0</span></h3><p>+20 maximum armour per point.</p><button id="upgrade-armour">UPGRADE — 1 POINT</button></div>
+   <div class="shop-item"><h3>💥 Damage — Level <span id="level-damage">0</span></h3><p>Deal 10% more weapon damage per point.</p><button id="upgrade-damage">UPGRADE — 1 POINT</button></div>
+  </div>
+  <button id="closeStats" type="button">CLOSE</button>
+ </div>
+</div>
+<button id="openStats" style="position:fixed;z-index:4;right:14px;bottom:14px;display:none">📈 STAT UPGRADES</button><div id="panel"><div class="card">
+<h1>LAST STAND</h1><h2>ZONE 7 — THE INFESTED FACILITY</h2>
+<p class="small">A browser-based extraction shooter. Play solo or connect with friends using a private room code. Prepare in your bunker, deploy into the infested facility, collect supplies and get out alive.</p>
+<div class="keys small"><div><b>W / S</b> — Move forward / back</div><div><b>A / D</b> — Strafe</div><div><b>← / →</b> — Turn<br><b>↑ / ↓</b> — Look up/down (45°)</div><div><b>SPACE / click</b> — Fire</div><div><b>E</b> — Interact / loot</div><div><b>R</b> — Reload</div><div><b>G</b> — Throw grenade</div><div><b>L</b> — Use medkit</div><div><b>1 / 2 / 3</b> — Rifle / shotgun / sniper</div><div><b>P</b> — Open map</div><div><b>V</b> — Toggle first / third person</div></div>
+<p class="small">Tip: click the game to capture your mouse for smoother aiming. Each raid has 10–30 monsters, with lower counts more common. Kill 5–10 monsters (shown on the HUD), then reach the green extraction beacon to escape. Every raid has a giant red boss. Defeat it for health, ammunition, armour and a random body-armour drop. Buy grenades in the bunker shop for 300 credits each and press G to throw them. Grenades have a long range and one-shot normal monsters, but only deal 35 damage to bosses. Equip head, chest, arms and legs armour from the inventory on the left. Every successful extraction awards a random buff for your next raid. Complete all 20 raids to unlock the permanent Legendary buff for your next cycle.</p>
+<section id="multiplayer" style="margin:16px 0;padding:14px;background:#101d25;border:1px solid #527080;border-radius:12px;text-align:left">
+<h2 style="font-size:20px;margin:0 0 8px">👥 FRIEND RAIDS — LOCAL + ONLINE</h2>
+<p class="small">Host a private room and share its code with a friend, or enter your friend's code. Works on the same Wi-Fi or across the internet. This first multiplayer build shares squad positions and firing indicators; enemies, loot and raid outcomes are still local to each player.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<button id="hostRoom" type="button">HOST FRIEND RAID</button>
+<input id="joinCode" placeholder="Enter friend's room code" maxlength="40" style="min-width:160px;flex:1;padding:10px;background:#091117;color:#fff;border:1px solid #607784;border-radius:7px">
+<button id="joinRoom" type="button">JOIN</button>
+</div>
+<p id="roomCode" class="small" style="font-weight:bold;margin:10px 0 4px">Room: not connected</p>
+<p id="netStatus" class="small" style="margin:0">Offline — solo raid mode is ready.</p><div id="squadLobby" style="margin-top:10px;padding:10px;background:#09151c;border:1px solid #49616d;border-radius:9px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>RAID SQUAD <span id="squadCount">1/4</span></b><span id="readyCount" class="small">0/1 READY</span></div><div id="squadMembers" class="small" style="margin:8px 0;color:#d8e5eb">You — NOT READY</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="readyButton" type="button" disabled>READY UP</button><button id="launchRaid" type="button" disabled>DEPLOY SQUAD</button></div><p class="small" style="margin:7px 0 0">The host can deploy when every connected player is ready.</p></div>
+<button id="leaveRoom" type="button" style="margin-top:8px" disabled>LEAVE ROOM</button>
+</section>
+<button id="openStatsPanel" type="button">STAT UPGRADES</button> <button id="start">ENTER BUNKER</button>ENTER BUNKER</button>
+</div></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=innerWidth,H=innerHeight,zbuf=[],keys={},running=false,mode='bunker',last=0,flash=0,msgTimer=0,aimX=innerWidth/2,aimY=innerHeight/2,bulletEffects=[];
+let thirdPerson=false;
+
+let stamina=1,staminaMax=1,sprinting=false;
+// Peer-to-peer squad networking: works over the same Wi-Fi or across the internet.
+let netPeer=null,netConnections=[],remotePlayers={},roomCode='',netRole='none',lastNetSend=0,netReady=false,localReady=false,raidLaunched=false;
+function setNetStatus(message){if($('netStatus'))$('netStatus').textContent=message;}
+function updateSquadCount(){
+ const peers=Object.values(remotePlayers).filter(r=>r&&r.lastSeen&&performance.now()-r.lastSeen<7000);
+ const count=1+peers.length,ready=peers.filter(r=>r.ready).length+(localReady?1:0);
+ if($('squadCount'))$('squadCount').textContent=count+'/4';
+ if($('readyCount'))$('readyCount').textContent=ready+'/'+count+' READY';
+ if($('squadMembers'))$('squadMembers').innerHTML='<div>You — <b style="color:'+(localReady?'#5dff9b':'#ffc66d')+'">'+(localReady?'READY':'NOT READY')+'</b></div>'+peers.map((r,i)=>'<div>Squadmate '+(i+1)+' — <b style="color:'+(r.ready?'#5dff9b':'#ffc66d')+'">'+(r.ready?'READY':'NOT READY')+'</b></div>').join('');
+ if($('readyButton')){$('readyButton').disabled=!netConnections.some(c=>c.open);$('readyButton').textContent=localReady?'CANCEL READY':'READY UP';}
+ if($('launchRaid'))$('launchRaid').disabled=netRole!=='host'||count<1||ready!==count||raidLaunched;
+}
+function sendNet(data){netConnections=netConnections.filter(c=>c&&c.open);for(const c of netConnections){try{c.send(data)}catch(e){}}}
+function broadcastMyState(){
+ sendNet({type:'state',player:{x:p.x,y:p.y,a:p.a,hp:p.hp,mode,ready:localReady,thirdPerson,gun,walking:!!(keys.w||keys.s||keys.a||keys.d),sprinting:!!(keys.shift&&(keys.w||keys.s||keys.a||keys.d)),name:'Squadmate'}});
+}
+function addNetConnection(conn){
+ if(netConnections.some(c=>c.peer===conn.peer))return;
+ if(netConnections.length>=3){try{conn.close()}catch(e){}return;}
+ netConnections.push(conn);
+ conn.on('data',data=>{
+  if(!data||typeof data!=='object')return;
+  if(data.type==='state'&&data.player){remotePlayers[conn.peer]={...remotePlayers[conn.peer],...data.player,lastSeen:performance.now()};updateSquadCount();}
+  if(data.type==='shot'){remotePlayers[conn.peer]??={x:3,y:3,a:0,hp:100};remotePlayers[conn.peer].shotAt=performance.now();}
+  if(data.type==='ready'){remotePlayers[conn.peer]??={x:3,y:3,a:0,hp:100};remotePlayers[conn.peer].ready=!!data.value;remotePlayers[conn.peer].lastSeen=performance.now();updateSquadCount();}
+  if(data.type==='deploy'&&netRole!=='host'){raidLaunched=true;startRaid();running=true;$('panel').classList.add('hidden');say('Squad deployed! Stay together.');}
+  if(data.type==='hello'){try{conn.send({type:'hello',name:'Squadmate'});broadcastMyState();}catch(e){}}
+ });
+ conn.on('close',()=>{remotePlayers[conn.peer]&&delete remotePlayers[conn.peer];netConnections=netConnections.filter(c=>c!==conn);updateSquadCount();setNetStatus('A squadmate disconnected.');});
+ conn.on('error',()=>setNetStatus('Connection issue with a squadmate.'));
+ conn.on('open',()=>{setNetStatus('Connected to '+conn.peer+'. Ready up with your squad!');try{conn.send({type:'hello',name:'Squadmate'});broadcastMyState();}catch(e){}updateSquadCount();});
+}
+function startPeer(host){
+ if(!window.Peer){setNetStatus('Multiplayer service did not load. Check your internet connection and reload the game.');return;}
+ if(netPeer){try{netPeer.destroy()}catch(e){}}
+ netConnections=[];remotePlayers={};roomCode='';netRole=host?'host':'guest';netReady=false;localReady=false;raidLaunched=false;updateSquadCount();
+ const id=host?'lsz7-'+Math.random().toString(36).slice(2,9):undefined;
+ netPeer=new Peer(id,{debug:1});
+ setNetStatus(host?'Creating your private room…':'Connecting to multiplayer…');
+ netPeer.on('open',id=>{
+  netReady=true;
+  if(host){roomCode=id;$('roomCode').textContent='YOUR ROOM CODE: '+id;$('joinCode').value='';setNetStatus('Room ready. Share the code with up to 3 friends.');}
+  else{setNetStatus("Connected to multiplayer service. Enter your friend's room code.");}
+  $('leaveRoom').disabled=false;
+ });
+ netPeer.on('connection',conn=>addNetConnection(conn));
+ netPeer.on('error',err=>{
+  const msg=err&&err.type==='unavailable-id'?'Room code collision — press HOST again.':(err&&err.type==='peer-unavailable'?'That room was not found or its host is offline.':'Could not connect. Check internet access and try again.');
+  setNetStatus(msg);
+ });
+}
+function joinPeerRoom(code){
+ if(!code||!window.Peer){setNetStatus('Enter a room code and make sure the multiplayer service has loaded.');return;}
+ if(!netPeer||!netReady){startPeer(false);const wait=()=>{if(netReady){const c=netPeer.connect(code,{reliable:true});addNetConnection(c);}else setTimeout(wait,250);};wait();return;}
+ const c=netPeer.connect(code,{reliable:true});addNetConnection(c);
+}
+function leaveNetRoom(){
+ if(netPeer){try{netPeer.destroy()}catch(e){}}
+ netPeer=null;netConnections=[];remotePlayers={};roomCode='';netRole='none';netReady=false;localReady=false;raidLaunched=false;
+ $('roomCode').textContent='Room: not connected';$('leaveRoom').disabled=true;setNetStatus('Offline — solo raid mode is ready.');updateSquadCount();
+}
+function drawRemotePlayers(w,h,horizon){
+ for(const id in remotePlayers){
+  const r=remotePlayers[id];if(!r||typeof r.x!=='number'||typeof r.y!=='number')continue;
+  if(r.lastSeen&&performance.now()-r.lastSeen>7000)continue;
+  const dx=r.x-p.x,dy=r.y-p.y,d=Math.hypot(dx,dy);if(d<.15)continue;
+  let a=Math.atan2(dy,dx)-p.a;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>.98||d>45)continue;
+  const sx=w/2+Math.tan(a)*w*.78,scale=Math.min(h*.34,h/(d*.82)),foot=horizon+scale*.40,ix=Math.max(0,Math.min(zbuf.length-1,Math.floor(sx/3)));
+  if(d>zbuf[ix]+.35)continue;
+  ctx.save();ctx.translate(sx,foot);ctx.scale(scale/115,scale/115);
+  const moving=!!r.walking,run=!!r.sprinting,gait=performance.now()*(run?.018:.010),stride=moving?Math.sin(gait):0;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,2,25,7,0,0,Math.PI*2);ctx.fill();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  for(const side of [-1,1]){
+   const sw=stride*(run?14:8)*side;
+   ctx.strokeStyle='#18232a';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(side*7,-30);ctx.lineTo(side*8+sw,-13);ctx.lineTo(side*9+sw,-2);ctx.stroke();
+   ctx.fillStyle='#080d11';ctx.fillRect(side*9+sw-5,-5,11,5);
+  }
+  ctx.fillStyle='#263b36';ctx.fillRect(-14,-64,28,36);ctx.fillStyle='#53634b';ctx.fillRect(-12,-62,24,30);
+  ctx.fillStyle='#18272a';ctx.fillRect(-18,-59,5,24);ctx.fillRect(13,-59,5,24);
+  ctx.fillStyle='#b18b69';ctx.beginPath();ctx.arc(0,-75,9,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#34443c';ctx.beginPath();ctx.arc(0,-79,10,Math.PI,Math.PI*2);ctx.fillRect(-10,-79,20,5);
+  for(const side of [-1,1]){
+   const sw=stride*(run?10:6)*side;
+   ctx.strokeStyle='#53634b';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(side*12,-57);ctx.lineTo(side*17+sw,-40);ctx.stroke();
+   ctx.fillStyle='#b18b69';ctx.beginPath();ctx.arc(side*17+sw,-39,4,0,Math.PI*2);ctx.fill();
+  }
+  // Visible rifle silhouette in the squadmate's hands.
+  ctx.save();ctx.rotate(-.12);ctx.strokeStyle='#10191d';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(5,-53);ctx.lineTo(28,-43);ctx.lineTo(45,-43);ctx.stroke();ctx.strokeStyle='#9ba59c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(24,-48);ctx.lineTo(44,-42);ctx.stroke();ctx.restore();
+  ctx.restore();
+  ctx.save();ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillStyle='#e9fbff';ctx.strokeStyle='#071017';ctx.lineWidth=3;
+  const labelY=foot-scale*.72;ctx.strokeText('SQUADMATE',sx,labelY);ctx.fillText('SQUADMATE',sx,labelY);
+  ctx.fillStyle='#10232a';ctx.fillRect(sx-23,labelY+5,46,5);ctx.fillStyle='#45ef9b';ctx.fillRect(sx-23,labelY+5,46*Math.max(0,Math.min(1,(r.hp||100)/100)),5);
+  if(r.shotAt&&performance.now()-r.shotAt<130){ctx.strokeStyle='#bdf7ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,foot-scale*.4);ctx.lineTo(sx+25,foot-scale*.55);ctx.stroke();}
+  ctx.restore();
+ }
+}
+
+let p={x:2.5,y:4.5,a:Math.PI,pitch:0,hp:100,armor:50},statPoints=0,statLevels={health:0,defense:0,armour:0,damage:0},raidWipeAwarded=false,ammo=12,reserve=60,cash=0,stored=0,gun=0,reload=0,raidsDone=0,ownedGuns=[0],buff="",boss=null,grenades=0,medkits=0,armourInventory=[],equippedArmour={head:null,chest:null,arms:null,legs:null};
+const weapons={0:{name:'PISTOL',damage:18,rate:380,mag:12},1:{name:'RIFLE',damage:34,rate:180,mag:30},2:{name:'SHOTGUN',damage:17,rate:650,mag:8},3:{name:'SNIPER',damage:100,rate:950,mag:5}};
+const SAVE_KEY='lastStandZone7Save_v1';
+function maxHealth(){return 100+statLevels.health*20}
+function maxArmor(){return 100+statLevels.armour*20}
+function checkRaidWipe(){
+ if(mode!=='raid'||raidWipeAwarded)return;
+ if(bots.every(b=>b.hp<=0)&&(!boss||boss.hp<=0)){
+  raidWipeAwarded=true;statPoints+=3;saveGame();
+  say('RAID WIPED OUT! +3 STAT POINTS — spend them in the bunker!');
+  updateHud();
+ }
+}
+function spendStat(stat){
+ if(statPoints<=0||!Object.prototype.hasOwnProperty.call(statLevels,stat))return;
+ statPoints--;statLevels[stat]++;
+ if(stat==='health')p.hp=Math.min(maxHealth(),p.hp+20);
+ if(stat==='armour')p.armor=Math.min(maxArmor(),p.armor+20);
+ saveGame();updateStatUI();updateHud();
+}
+function updateStatUI(){
+ if(!$('statPoints'))return;
+ $('statPoints').textContent=statPoints;
+ for(const key of Object.keys(statLevels)){
+  const el=$('level-'+key);if(el)el.textContent=statLevels[key];
+  const btn=$('upgrade-'+key);if(btn)btn.disabled=statPoints<=0;
+ }
+}
+function saveGame(){
+ try{
+  const data={version:1,stored,cash,hp:p.hp,armor:p.armor,gun,ammo,reserve,raidsDone,ownedGuns,buff,grenades,medkits,armourInventory,equippedArmour,statPoints,statLevels};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  say('Progress saved.');
+  return true;
+ }catch(err){say('Could not save progress in this browser.');return false;}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
+  const data=JSON.parse(raw);if(!data||data.version!==1)return false;
+  statPoints=Math.max(0,Math.floor(Number(data.statPoints)||0));statLevels={health:0,defense:0,armour:0,damage:0,...(data.statLevels||{})};for(const k of Object.keys(statLevels))statLevels[k]=Math.max(0,Math.min(50,Math.floor(Number(statLevels[k])||0)));stored=Math.max(0,Number(data.stored)||0);cash=Math.max(0,Number(data.cash)||0);raidsDone=Math.max(0,Math.min(19,Math.floor(Number(data.raidsDone)||0)));
+  p.hp=Math.max(0,Math.min(maxHealth(),Number(data.hp)||maxHealth()));
+  p.armor=Math.max(0,Math.min(maxArmor(),Number(data.armor)||50));
+  ownedGuns=Array.isArray(data.ownedGuns)?[...new Set([0,...data.ownedGuns.map(Number).filter(n=>[1,2,3].includes(n))])]:[0];
+  gun=ownedGuns.includes(Number(data.gun))?Number(data.gun):0;
+  ammo=Math.max(0,Math.min(weapons[gun].mag,Number(data.ammo)||weapons[gun].mag));
+  reserve=Math.max(0,Number(data.reserve)||0);
+  grenades=Math.max(0,Math.floor(Number(data.grenades)||0));
+  medkits=Math.max(0,Math.floor(Number(data.medkits)||0));
+  buff=["adrenaline","overcharged","fortified","legendary"].includes(data.buff)?data.buff:"";
+  armourInventory=Array.isArray(data.armourInventory)?data.armourInventory.filter(a=>a&&['head','chest','arms','legs'].includes(a.part)&&['Common','Uncommon','Rare','Epic','Legendary'].includes(a.tier)): [];
+  equippedArmour={head:null,chest:null,arms:null,legs:null,...(data.equippedArmour||{})};
+  for(const part of ['head','chest','arms','legs'])if(equippedArmour[part]&&!armourInventory.some(a=>a.id===equippedArmour[part]))equippedArmour[part]=null;
+  return true;
+ }catch(err){return false;}
+}
+let lastShot=0,bots=[],loot=[],chests=[],map=[],killsThisRaid=0,killsToExtract=5;
+let bossBarRevealed=false;
+const bunker=[
+"111111111111",
+"100100010001",
+"100100010001",
+"100100010001",
+"100000000001",
+"100100011101",
+"100100010001",
+"100100010001",
+"111111111111"];
+const raid=[
+"11111111111111111111111111111111111111111111111111111111",
+"11111111111111111111111111111111111111111111111111111111",
+"11000000000000000000000000000000000000000000000000000011",
+"11000000000000000000000000000000000000000000000000000011",
+"11001111110000001111110000001100000011111100000011000011",
+"11001111110000001111110000001100000011111100000011000011",
+"11000000000000000000110000000110000000000000000000000011",
+"11000000000000000000110000000110000000000000000000000011",
+"11000000000000000000110011111100000000001111110000000011",
+"11000000000000000000110011111100000000001111110000000011",
+"11000000110000000000000000001100000000011000000000000011",
+"11000000110000000000000000001100000000011000000000000011",
+"11001111110000000000000011001100000011111100000000000011",
+"11001111110000000000000011001100000011111100000000000011",
+"11000000110000111111000000000000001100001100000000000011",
+"11000000110000111111000000000000001100001100000000000011",
+"11000000000000000000000000000000000000001100000000000011",
+"11000000000000000000000000000000000000001100000000000011",
+"11000000111111000000111111000000000000000000001100000011",
+"11000000111111000000111111000000000000000000001100000011",
+"11000000000000000000000000000000000011111100000000000011",
+"11000000000000000000000000000000000011111100000000000011",
+"11001100000000000011000000000000000000000000000000000011",
+"11001100000000000011000000000000000000000000000000000011",
+"11001111110000000000111111000011000000001111110000000011",
+"11001111110000000000111111000011000000001111110000000011",
+"11000000000000110000000000000000000000000000110000000011",
+"11000000000000110000000000000000000000000000110000000011",
+"11000000000000000000000011111100000000000011000000000011",
+"11000000000000000000000011111100000000000011000000000011",
+"11001111111100000000000000000000000011111100000000000011",
+"11001111111100000000000000000000000011111100000000000011",
+"11000000001100000000000000000000000000000000000000000011",
+"11000000001100000000000000000000000000000000000000000011",
+"11000000000000000000111111000000000000110000000000000011",
+"11000000000000000000111111000000000000110000000000000011",
+"11000000000000000000000000000000000000000000000000000011",
+"11000000000000000000000000000000000000000000000000000011",
+"11111111111111111111111111111111111111111111111111111111",
+"11111111111111111111111111111111111111111111111111111111"
+];
+function say(t){$('message').textContent=t;$('message').style.opacity=1;msgTimer=2.2}
+function wall(x,y){let m=map[Math.floor(y)];return !m||m[Math.floor(x)]!=='0'}
+const monsterRadius=.28;
+function monsterBlocked(x,y){
+ return wall(x-monsterRadius,y-monsterRadius)||wall(x+monsterRadius,y-monsterRadius)||wall(x-monsterRadius,y+monsterRadius)||wall(x+monsterRadius,y+monsterRadius);
+}
+function pushMonsterOut(b){
+ if(!monsterBlocked(b.x,b.y))return;
+ // Search outward for the nearest fully open position so a monster can never stay trapped in a wall.
+ for(let r=.08;r<=2.5;r+=.08){
+  for(let a=0;a<Math.PI*2;a+=Math.PI/24){
+   let tx=b.x+Math.cos(a)*r,ty=b.y+Math.sin(a)*r;
+   if(!monsterBlocked(tx,ty)){b.x=tx;b.y=ty;return}
+  }
+ }
+ // Last-resort recovery: move to the nearest open tile centre.
+ let best=null,bestD=Infinity;
+ for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++){
+  let tx=x+.5,ty=y+.5,d=Math.hypot(tx-b.x,ty-b.y);
+  if(d<bestD&&!monsterBlocked(tx,ty)){best={x:tx,y:ty};bestD=d}
+ }
+ if(best){b.x=best.x;b.y=best.y}
+}
+
+const armourParts={head:'HEAD',chest:'CHEST',arms:'ARMS',legs:'LEGS'};
+const armourTiers={Common:5,Uncommon:9,Rare:14,Epic:20,Legendary:27};
+function armourReduction(){
+ let total=0;
+ for(const part of Object.keys(armourParts)){const item=armourInventory.find(a=>a.id===equippedArmour[part]);if(item)total+=armourTiers[item.tier]||0;}
+ return Math.min(65,total);
+}
+function updateArmourUI(){
+ const slots=$('armourSlots'),inv=$('armourInventory');if(!slots||!inv)return;
+ slots.innerHTML='';
+ for(const part of Object.keys(armourParts)){
+  const item=armourInventory.find(a=>a.id===equippedArmour[part]);
+  const row=document.createElement('div');row.className='armour-slot';
+  row.innerHTML='<b>'+armourParts[part]+'</b><span>'+(item?'<strong class="tier-label tier-'+item.tier.toLowerCase()+'">'+({Common:'Tier 1',Uncommon:'Tier 2',Rare:'Tier 3',Epic:'Tier 4',Legendary:'Tier 5',Mythic:'Tier 6',Ascendant:'Tier 7'}[item.tier])+'</strong> ('+armourTiers[item.tier]+'%)':'EMPTY')+'</span>';
+  slots.appendChild(row);
+ }
+ inv.innerHTML='';
+ if(!armourInventory.length){inv.innerHTML='<span style="font-size:10px;color:#aab8be">No armour collected yet.</span>';return}
+ armourInventory.forEach(item=>{
+  const b=document.createElement('button');b.type='button';b.className='armour-item tier-'+item.tier.toLowerCase();
+  b.textContent=(equippedArmour[item.part]===item.id?'✓ ':'')+armourParts[item.part]+' — '+({Common:'TIER 1',Uncommon:'TIER 2',Rare:'TIER 3',Epic:'TIER 4',Legendary:'TIER 5',Mythic:'TIER 6',Ascendant:'TIER 7'}[item.tier])+' — '+armourTiers[item.tier]+'%';
+  b.addEventListener('click',()=>{equippedArmour[item.part]=item.id;saveGame();updateArmourUI();say(item.tier+' '+item.part+' armour equipped!')});
+  const row=document.createElement('div');row.style.display='flex';row.style.gap='4px';row.appendChild(b);
+  const del=document.createElement('button');del.type='button';del.textContent='DELETE';del.title='Permanently delete this armour';del.style.padding='4px 6px';del.style.fontSize='9px';del.addEventListener('click',e=>{e.stopPropagation();armourInventory=armourInventory.filter(a=>a.id!==item.id);if(equippedArmour[item.part]===item.id)equippedArmour[item.part]=null;saveGame();updateArmourUI();say(item.tier+' '+item.part+' armour deleted.')});
+  row.appendChild(del);inv.appendChild(row);
+ });
+}
+function awardBossArmour(){
+ const parts=['head','chest','arms','legs'],tiers=['Common','Uncommon','Rare','Epic','Legendary'];
+ const weights=[38,29,19,10,4];let roll=Math.random()*100,tier='Common';
+ for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<=0){tier=tiers[i];break}}
+ const part=parts[Math.floor(Math.random()*parts.length)];
+ const item={id:'armour-'+Date.now()+'-'+Math.floor(Math.random()*100000),part,tier};
+ armourInventory.push(item);updateArmourUI();return item;
+}
+function resetRaid(){
+ raidWipeAwarded=false;bossBarRevealed=false;bots=[];boss=null;
+ // Choose any count from 10–30, with a gentle bias toward lower counts.
+ const monsterCounts=Array.from({length:21},(_,i)=>10+i);
+ const weights=monsterCounts.map((_,i)=>21-i); // 21 chances for 10, tapering to 1 for 30.
+ const weightTotal=weights.reduce((sum,w)=>sum+w,0);
+ let countRoll=Math.random()*weightTotal;
+ let spawnCount=monsterCounts[monsterCounts.length-1];
+ for(let i=0;i<monsterCounts.length;i++){
+  countRoll-=weights[i];
+  if(countRoll<0){spawnCount=monsterCounts[i];break;}
+ }
+ killsThisRaid=0;
+ killsToExtract=5+Math.floor(Math.random()*6);
+ const minFromPlayer=7, minBetween=2.2;
+ // Pick the boss location before spawning regular monsters; spawn checks use it.
+ let bx=46.5,by=33.5;
+ if(monsterBlocked(bx,by)){bx=49.5;by=34.5}
+ let attempts=0;
+ while(bots.length<spawnCount&&attempts<12000){
+  attempts++;
+  const b={x:2.5+Math.random()*(map[0].length-5),y:2.5+Math.random()*(map.length-5),hp:Math.round(70*(1+(raidsDone-1)*.12))};
+  if(monsterBlocked(b.x,b.y)||Math.hypot(b.x-bx,b.y-by)<3.2)continue;
+  if(Math.hypot(b.x-3.4,b.y-3.4)<minFromPlayer)continue;
+  if(bots.some(other=>Math.hypot(other.x-b.x,other.y-b.y)<minBetween))continue;
+  b.type=Math.floor(Math.random()*4);
+  bots.push(b);
+ }
+ // Fallback keeps the raid populated if an unusually unlucky random roll occurs.
+ while(bots.length<spawnCount){
+  const b={x:17.5+Math.random()*30,y:7.5+Math.random()*27,hp:Math.round(70*(1+(raidsDone-1)*.12)),type:Math.floor(Math.random()*4)};
+  if(!monsterBlocked(b.x,b.y)&&Math.hypot(b.x-3.4,b.y-3.4)>=minFromPlayer&&Math.hypot(b.x-bx,b.y-by)>=3.2&&!bots.some(other=>Math.hypot(other.x-b.x,other.y-b.y)<1.2))bots.push(b);
+ }
+ // One oversized red version of the regular monster appears in every raid.
+ boss={x:bx,y:by,hp:Math.round(650*(1+(raidsDone-1)*.16)),maxHp:Math.round(650*(1+(raidsDone-1)*.16)),cool:0,alive:true};
+ loot=[{x:13,y:7,type:'med',taken:false},{x:23,y:7,type:'cash',taken:false},{x:7,y:17,type:'ammo',taken:false},{x:35,y:17,type:'cash',taken:false},{x:17,y:27,type:'armor',taken:false},{x:27,y:21,type:'ammo',taken:false},{x:47,y:13,type:'med',taken:false},{x:51,y:33,type:'cash',taken:false},{x:35,y:35,type:'armor',taken:false}];
+ chests=[{x:19,y:11,opened:false},{x:43,y:10,opened:false},{x:12,y:31,opened:false},{x:39,y:29,opened:false}]
+}
+function resetFullCycle(){
+ stored=0;cash=0;p.hp=maxHealth();p.armor=Math.min(maxArmor(),50);gun=0;ownedGuns=[0];ammo=12;reserve=60;raidsDone=0;buff="";boss=null;
+ reload=0;localStorage.removeItem(SAVE_KEY);saveGame();
+}
+function finishRaidCycle(){
+ if(raidsDone>=20){
+  resetFullCycle();
+  buff="legendary";
+  saveGame();
+  say('20 RAIDS COMPLETE — LEGENDARY BUFF UNLOCKED! Your new cycle begins with the ultimate power-up!');
+  return true;
+ }
+ return false;
+}
+function startRaid(){$('statStation').classList.add('hidden');stamina=staminaMax;sprinting=false;raidsDone++;mode='raid';map=raid;p.x=3.4;p.y=3.4;p.a=.1;resetRaid();$('place').textContent='ZONE 7';saveGame();say('Raid '+raidsDone+'/20 — Threat level '+(1+(raidsDone-1)*12)+'%. Survive and extract!');updateHud()}
+function awardExtractionBuff(){
+ const choices=["adrenaline","overcharged","fortified"];
+ buff=choices[Math.floor(Math.random()*choices.length)];
+ const names={adrenaline:"ADRENALINE (+20% MOVE SPEED)",overcharged:"OVERCHARGED (+25% WEAPON DAMAGE)",fortified:"FORTIFIED (25% LESS DAMAGE TAKEN)",legendary:"LEGENDARY (ALL POWERS BOOSTED)"};
+ say("EXTRACTION BONUS: "+names[buff]+" — active for your next raid!");
+}
+function enterBunker(success){mode='bunker';map=bunker;p.x=2.5;p.y=4.5;p.a=Math.PI;running=false;$('place').textContent='BUNKER';$('panel').classList.remove('hidden');$('start').textContent='ENTER BUNKER';$('panel').querySelector('h2').textContent=success?'EXTRACTION SUCCESSFUL':'BUNKER — SAFE ZONE';$('panel').querySelector('p').textContent=success?'You made it home. Raid loot secured: '+cash+' credits. You also received 2 grenades! A random extraction buff has been awarded for your next raid.':'Your safe haven between raids. Visit your equipment stations, then deploy when ready.';if(success){grenades+=2;awardExtractionBuff();if(finishRaidCycle()){$('panel').querySelector('h2').textContent='20 RAIDS COMPLETE — FULL RESET';$('panel').querySelector('p').textContent='You completed the full 20-raid cycle. Your money, bank, health, armour, weapons and ammunition have all reset. The next deployment starts a fresh cycle.';}else saveGame();}updateHud()}
+function updateHud(){if($('staminaFill'))$('staminaFill').style.width=(Math.max(0,Math.min(1,stamina/staminaMax))*100)+'%';if($('staminaHud'))$('staminaHud').style.opacity=mode==='raid'?'1':'.55';let now=performance.now();if($('openStats'))$('openStats').style.display='none';updateStatUI();
+ if($('bossBar')){const visible=mode==='raid'&&boss&&boss.hp>0&&bossBarRevealed;$('bossBar').style.display=visible?'block':'none';if(visible){const pct=Math.max(0,boss.hp/boss.maxHp*100);$('bossFill').style.width=pct+'%';$('bossHealthText').textContent=Math.ceil(pct)+'%';}}
+ $('hp').textContent=Math.round(p.hp)+'/'+maxHealth();$('armor').textContent=Math.round(p.armor)+'/'+maxArmor();$('ammo').textContent=weapons[gun].name+' '+Math.round(ammo)+'/'+Math.round(reserve);if($('grenadeCount'))$('grenadeCount').textContent='💣 '+grenades;if($('medkitCount'))$('medkitCount').textContent=medkits;$('cash').textContent=Math.round(cash);$('bank').textContent=Math.round(stored);$('shopBank').textContent=Math.round(stored);$('foes').textContent=mode==='raid'?(bots.filter(b=>b.hp>0).length+(boss&&boss.hp>0?1:0)):'—';if($('killProgress'))$('killProgress').textContent=mode==='raid'?(killsThisRaid+'/'+killsToExtract):'—';$('raidProgress').textContent=raidsDone+'/20'}
+$('openStats').addEventListener('click',()=>{openGameMenu('stats');});
+$('menuInventoryMount').appendChild($('armourPanel'));
+// Keep the upgrades card inside #statStation so the STAT UPGRADES button opens the complete panel.
+$('menuStatsMount').appendChild($('statStation'));
+let menuWasRunning=false;
+function renderMenuMap(){
+ const host=$('menuMapGrid');host.innerHTML='';
+ const rows=map.length,cols=Math.max(...map.map(r=>r.length));
+ host.style.gridTemplateColumns=`repeat(${cols},minmax(5px,1fr))`;
+ $('menuMapInfo').textContent=(mode==='raid'?'ZONE 7 RAID':'BUNKER')+' — '+(mode==='raid'?'Raid '+raidsDone+'/20':'Safe zone')+' • LIVE MAP';
+ const enemyCells=new Set(),chestCells=new Set(),lootCells=new Set();
+ if(mode==='raid'){
+  for(const b of bots){if(b.hp>0)enemyCells.add(Math.floor(b.y)+','+Math.floor(b.x));}
+  if(boss&&boss.hp>0)enemyCells.add(Math.floor(boss.y)+','+Math.floor(boss.x));
+  for(const c of chests){if(!c.opened)chestCells.add(Math.floor(c.y)+','+Math.floor(c.x));}
+  for(const l of loot){if(!l.taken)lootCells.add(Math.floor(l.y)+','+Math.floor(l.x));}
+ }
+ const px=Math.floor(p.x),py=Math.floor(p.y),ex=mode==='raid'?Math.floor(36.4):null,ey=mode==='raid'?Math.floor(52.4):null;
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const cell=document.createElement('div');cell.className='mapCell';
+  if(!map[y]||map[y][x]!=='0')cell.classList.add('mapWall');
+  const key=y+','+x;
+  if(mode==='raid'&&x===52&&y===36){cell.classList.add('mapExtract');cell.textContent='✚';cell.title='Extraction point';}
+  else if(x===px&&y===py){cell.classList.add('mapPlayer');cell.style.transform=`rotate(${p.a + Math.PI/2}rad)`;cell.title='You — facing direction';}
+  else if(chestCells.has(key)){cell.classList.add('mapChest');cell.textContent='▣';cell.title='Loot chest — press E nearby';}
+  else if(lootCells.has(key)){cell.classList.add('mapLoot');cell.textContent='•';cell.title='Supplies';}
+  else if(boss&&boss.hp>0&&Math.floor(boss.x)===x&&Math.floor(boss.y)===y){cell.classList.add('mapBoss');cell.textContent='◆';}
+  else if(enemyCells.has(key)){cell.classList.add('mapEnemy');cell.textContent='•';}
+  host.appendChild(cell);
+ }
+}
+function openGameMenu(tab='inventory'){
+ if(!$('shop').classList.contains('hidden')||!$('medStation').classList.contains('hidden'))return;
+ const menuAlreadyOpen=!$('gameMenu').classList.contains('hidden');
+ if(!menuAlreadyOpen)menuWasRunning=running;
+ // Keep the raid simulation active only while the map tab is displayed.
+ running=(tab==='map')?menuWasRunning:false;
+ if(document.pointerLockElement)document.exitPointerLock();
+ $('gameMenu').classList.remove('hidden');
+ document.querySelectorAll('.menuPane').forEach(el=>el.classList.add('hidden'));
+ $('menu-'+tab).classList.remove('hidden');
+ document.querySelectorAll('.menuTab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ if(tab==='map')renderMenuMap();
+ if(tab==='stats'){ $('statStation').classList.remove('hidden'); updateStatUI(); } else { $('statStation').classList.add('hidden'); }
+}
+function closeGameMenu(){
+ $('gameMenu').classList.add('hidden');
+ running=menuWasRunning;
+}
+document.querySelectorAll('.menuTab').forEach(b=>b.addEventListener('click',()=>openGameMenu(b.dataset.tab)));
+$('menuClose').addEventListener('click',closeGameMenu);
+
+$('openStatsPanel').addEventListener('click',()=>{openGameMenu('stats');});
+$('upgrade-health').addEventListener('click',()=>spendStat('health'));
+$('upgrade-defense').addEventListener('click',()=>spendStat('defense'));
+$('upgrade-armour').addEventListener('click',()=>spendStat('armour'));
+$('upgrade-damage').addEventListener('click',()=>spendStat('damage'));
+$('closeStats').addEventListener('click',()=>{$('statStation').classList.add('hidden');});
+let shopResumeRunning=false;
+function openShop(){
+ if(mode!=='bunker'){say('The shop is only available in the bunker.');return}
+ shopResumeRunning=running;running=false;
+ if(document.pointerLockElement)document.exitPointerLock();
+ $('shop').classList.remove('hidden');$('shopMessage').textContent='Choose an item to purchase. Purchases are saved automatically.';updateHud();
+}
+function closeShop(){
+ $('shop').classList.add('hidden');running=shopResumeRunning;updateHud();
+}
+function buyItem(item){
+ const weaponOffers={'weapon-rifle':{id:1,cost:300,ammo:30},'weapon-shotgun':{id:2,cost:450,ammo:8},'weapon-sniper':{id:3,cost:700,ammo:5}};
+ if(weaponOffers[item]){
+  const offer=weaponOffers[item],w=weapons[offer.id];
+  if(ownedGuns.includes(offer.id)){$('shopMessage').textContent='You already own the '+w.name+'.';return}
+  if(stored<offer.cost){$('shopMessage').textContent='Not enough banked credits. Extract and store more money first.';return}
+  stored-=offer.cost;ownedGuns.push(offer.id);gun=offer.id;ammo=offer.ammo;
+  $('shopMessage').textContent=w.name+' purchased and equipped! It comes with a full magazine. Spent '+offer.cost+' credits.';
+  saveGame();updateHud();return;
+ }
+ const offers={med:{cost:100,run:()=>{medkits++;return 'Medical kit purchased. Press L during a raid to use it. Medkits: '+medkits+'.'}},
+ armor:{cost:120,run:()=>{if(p.armor>=100)return 'Armour is already full.';p.armor=Math.min(maxArmor(),p.armor+50);return 'Armour plates fitted: +50 armour.'}},
+ pistol:{cost:40,run:()=>{reserve+=36;return '36 pistol reserve rounds added.'}},
+ rifle:{cost:80,run:()=>{reserve+=60;return '60 reserve rounds added.'}},
+ shotgun:{cost:80,run:()=>{reserve+=16;return '16 reserve shells added.'}},
+ sniper:{cost:100,run:()=>{reserve+=10;return '10 reserve rounds added.'}},
+ crate:{cost:140,run:()=>{reserve+=120;return '120 reserve rounds added.'}},
+  grenade:{cost:300,run:()=>{grenades++;return 'One grenade added to your inventory. Total grenades: '+grenades+'.'}}};
+ const offer=offers[item];if(!offer)return;
+ if(stored<offer.cost){$('shopMessage').textContent='Not enough banked credits. Extract and store more money first.';return}
+ const result=offer.run();
+ if(result.includes('already full')){$('shopMessage').textContent=result;return}
+ stored-=offer.cost;$('shopMessage').textContent=result+' Spent '+offer.cost+' credits.';
+ saveGame();updateHud();
+}
+function openMedStation(){
+ if(mode!=='bunker'){say('The medkit station is only available in the bunker.');return}
+ running=false;if(document.pointerLockElement)document.exitPointerLock();
+ $('medStation').classList.remove('hidden');$('medBank').textContent=Math.round(stored);
+ $('medMessage').textContent='Select a treatment. You only pay if something is restored.';
+}
+function closeMedStation(){$('medStation').classList.add('hidden');}
+function buyTreatment(kind){
+ const treatments={health:{cost:80,needs:()=>p.hp<100,apply:()=>{p.hp=100}},armour:{cost:100,needs:()=>p.armor<100,apply:()=>{p.armor=100}},both:{cost:160,needs:()=>p.hp<100||p.armor<100,apply:()=>{p.hp=100;p.armor=100}}};
+ const t=treatments[kind];if(!t)return;
+ if(!t.needs()){$('medMessage').textContent='You are already fully restored for that treatment.';return}
+ if(stored<t.cost){$('medMessage').textContent='Not enough banked credits. You need '+t.cost+' credits.';return}
+ t.apply();stored-=t.cost;$('medBank').textContent=Math.round(stored);
+ $('medMessage').textContent='Treatment complete! '+(kind==='both'?'Health and armour restored.':kind==='health'?'Health restored.':'Armour restored.')+' Spent '+t.cost+' credits.';
+ saveGame();updateHud();
+}
+function interact(){
+ if(mode==='bunker'){
+  if(Math.hypot(p.x-5.5,p.y-4.5)<1.6){stored+=cash;cash=0;saveGame();say('Stored your raid earnings. Total bank: '+stored);updateHud();return}
+  if(Math.hypot(p.x-8.5,p.y-2.5)<1.7){openShop();return}
+  if(Math.hypot(p.x-8.5,p.y-6.2)<1.7){openMedStation();return}
+  if(Math.hypot(p.x-1.3,p.y-4.5)<1.7){startRaid();return}
+  say('Move closer to a station or the green RAID EXIT.');return
+ }
+ for(const chest of chests){if(!chest.opened&&Math.hypot(p.x-chest.x,p.y-chest.y)<2.6){chest.opened=true;const reward=['cash','med','ammo','armor'][Math.floor(Math.random()*4)];if(reward==='cash'){cash+=180;say('Supply chest opened: +180 credits.')}else if(reward==='med'){p.hp=Math.min(maxHealth(),p.hp+50);say('Supply chest opened: +50 health.')}else if(reward==='ammo'){reserve+=60;say('Supply chest opened: +60 ammunition.')}else{p.armor=Math.min(maxArmor(),p.armor+50);say('Supply chest opened: +50 armour.')}updateHud();return}}
+ for(const l of loot){if(!l.taken&&Math.hypot(p.x-l.x,p.y-l.y)<3){l.taken=true;if(l.type==='cash'){cash+=120;say('Found 120 credits.')}if(l.type==='med'){p.hp=Math.min(maxHealth(),p.hp+35);say('Medical supplies collected.')}if(l.type==='armor'){p.armor=Math.min(maxArmor(),p.armor+35);say('Armour plates collected.')}if(l.type==='ammo'){reserve+=35;say('Ammunition collected.')}updateHud();return}}
+ if(Math.hypot(p.x-52.4,p.y-36.4)<4&&killsThisRaid>=killsToExtract){enterBunker(true);return}
+ if(Math.hypot(p.x-52.4,p.y-36.4)<4){say('Extraction locked. Eliminate '+(killsToExtract-killsThisRaid)+' more monsters.');return}
+ say('No loot nearby. Find supplies and work towards extraction.')
+}
+
+function throwGrenade(){
+ if(!running||mode!=='raid'){say('Grenades can only be thrown during a raid.');return}
+ if(grenades<=0){say('No grenades! Buy them in the bunker shop for 300 credits each.');return}
+ grenades--;
+ const maxRange=16,blastRadius=4.6;
+ let target=null,best=Infinity;
+ for(const enemy of [...bots,...(boss&&boss.hp>0?[boss]:[])]){
+  if(enemy.hp<=0)continue;
+  const dx=enemy.x-p.x,dy=enemy.y-p.y,d=Math.hypot(dx,dy);
+  if(d>maxRange||d<.1||!clearSight(p.x,p.y,enemy.x,enemy.y))continue;
+  let a=Math.atan2(dy,dx)-p.a;a=Math.atan2(Math.sin(a),Math.cos(a));
+  if(Math.abs(a)<.38&&d<best){best=d;target=enemy;}
+ }
+ let gx,gy;
+ if(target){gx=target.x;gy=target.y;}
+ else{
+  gx=p.x+Math.cos(p.a)*maxRange;gy=p.y+Math.sin(p.a)*maxRange;
+  const steps=Math.ceil(maxRange*12),endX=gx,endY=gy;
+  for(let i=1;i<=steps;i++){const t=i/steps,x=p.x+(endX-p.x)*t,y=p.y+(endY-p.y)*t;if(wall(x,y)){const safe=Math.max(0,(i-1)/steps);gx=p.x+(endX-p.x)*safe;gy=p.y+(endY-p.y)*safe;break;}}
+ }
+ bulletEffects.push({x:gx,y:gy,born:performance.now(),life:.55,kind:'explosion'});
+ let killed=0,bossHit=false;
+ for(const enemy of [...bots,...(boss&&boss.hp>0?[boss]:[])]){
+  if(enemy.hp<=0||Math.hypot(enemy.x-gx,enemy.y-gy)>blastRadius)continue;
+  if(enemy===boss){
+   bossBarRevealed=true;enemy.hp-=35;bossHit=true;
+   if(enemy.hp<=0){
+    enemy.hp=0;boss.alive=false;const drop=awardBossArmour();
+    p.hp=Math.min(maxHealth(),p.hp+50);p.armor=Math.min(maxArmor(),p.armor+50);reserve+=60;
+    const reward=150+Math.floor(Math.random()*101);cash+=reward;
+    say('BOSS DEFEATED! +50 HEALTH, +50 ARMOUR, +60 AMMO, +'+reward+' CREDITS. '+drop.tier+' '+drop.part.toUpperCase()+' ARMOUR FOUND!');
+   }
+  }else{
+   enemy.hp=0;killed++;killsThisRaid++;cash+=4+Math.floor(Math.random()*12);
+  }
+ }
+ checkRaidWipe();
+ if(killed>0)say('GRENADE BLAST! '+killed+' monster'+(killed===1?'':'s')+' eliminated in the wide blast!');
+ else if(bossHit)say('Grenade hit the boss for 35 damage. Bosses are resistant to explosions!');
+ else say('Grenade detonated! No monsters caught in the blast.');
+ saveGame();updateHud();
+}
+
+function shoot(){if(!running||mode!=='raid'||reload>0)return;sendNet({type:'shot'});if(ammo<=0){say('Magazine empty — press R');return}let now=performance.now();if(now-lastShot<weapons[gun].rate)return;lastShot=now;ammo--;flash=.09;bulletEffects.push({x1:innerWidth/2,y1:innerHeight-155,x2:aimX,y2:aimY,born:now,life:gun===2?.16:.11,kind:'tracer'});
+ let target=null,best=Infinity;
+ const w=innerWidth,h=innerHeight;
+ const horizon=Math.max(h*.12,Math.min(h*.88,h/2+Math.tan(p.pitch)*h*.55));
+ for(const b of [...bots,...(boss&&boss.hp>0?[boss]:[])]){
+  if(b.hp<=0)continue;
+  const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);
+  if(d>(gun===3?60:24)|| (d>=.45&&!clearSight(p.x,p.y,b.x,b.y)))continue;
+  let ang=Math.atan2(dy,dx)-p.a;ang=Math.atan2(Math.sin(ang),Math.cos(ang));
+  if(Math.abs(ang)>.85)continue;
+  const sx=w/2+Math.tan(ang)*w*.78;
+  const scale=Math.min(h*.8,h/(Math.max(d,.45)*.8))*.95;
+  // Use the exact same projected sprite scale as render(), including the
+  // boss's 1.75x model size. The hit ellipse follows the creature's full
+  // visible silhouette (head/horns through feet), not a smaller centre box.
+  const modelSize=b===boss?1.75:.95;
+  const modelScale=Math.min(h*.8,h/(Math.max(d,.2)*.8))*modelSize;
+  const modelCenterY=horizon+modelScale*.035;
+  const hitRx=Math.max(5,modelScale*.34);
+  const hitRy=Math.max(7,modelScale*.415);
+  const nx=(aimX-sx)/hitRx,ny=(aimY-modelCenterY)/hitRy;
+  const aimError=nx*nx+ny*ny;
+  if(aimError<=1&&aimError<best){best=aimError;target=b;}
+ }
+ if(target){
+  if(target===boss)bossBarRevealed=true;
+  const wasAlive=target.hp>0;
+  target.hp-=Math.round(weapons[gun].damage*(1+statLevels.damage*.1)*(buff==="legendary"?1.5:buff==="overcharged"?1.25:1));
+  if(wasAlive&&target.hp<=0){
+   if(target===boss){
+    boss.alive=false;
+    p.hp=Math.min(maxHealth(),p.hp+50);p.armor=Math.min(maxArmor(),p.armor+50);reserve+=60;
+    const armourDrop=awardBossArmour();
+    const bossCredits=150+Math.floor(Math.random()*101);cash+=bossCredits;
+    say('BOSS DEFEATED! +50 HEALTH, +50 ARMOUR, +60 AMMO, +'+bossCredits+' CREDITS. '+armourDrop.tier+' '+armourDrop.part.toUpperCase()+' ARMOUR FOUND!');
+    saveGame();updateArmourUI();checkRaidWipe();updateHud();return;
+   }
+   const reward=4+Math.floor(Math.random()*12);
+   cash+=reward;
+   killsThisRaid++;
+   say('Monster eliminated! '+killsThisRaid+'/'+killsToExtract+' kills for extraction. +'+reward+' raid credits.');
+   checkRaidWipe();updateHud();
+  }else say('Hit!');
+  bulletEffects.push({x:aimX,y:aimY,born:now,life:.28,kind:'impact'});
+ }
+ else say('Miss! Aim the crosshair directly at a monster.');
+ updateHud()}
+ function clearSight(x1,y1,x2,y2){let n=Math.ceil(Math.hypot(x2-x1,y2-y1)*8);for(let i=1;i<n;i++){let t=i/n;if(wall(x1+(x2-x1)*t,y1+(y2-y1)*t))return false}return true}
+function useMedkit(){
+ if(!running||mode!=='raid'){say('Medkits can only be used during a raid.');return}
+ if(medkits<=0){say('No medkits. Buy one in the bunker shop for 100 credits.');return}
+ if(p.hp>=maxHealth()){say('Health is already full.');return}
+ medkits--;const before=p.hp;p.hp=Math.min(maxHealth(),p.hp+50);say('MEDKIT USED: +'+Math.round(p.hp-before)+' health. '+medkits+' remaining.');saveGame();updateHud();
+}
+function reloadGun(){if(reload>0||ammo===weapons[gun].mag||reserve<=0)return;reload=1.1;say('Reloading...')}
+function damage(n){if(buff==="legendary")n*=.5;else if(buff==="fortified")n*=.75;n*=1-Math.min(80,armourReduction()+statLevels.defense*5)/100;let absorbed=Math.min(p.armor,n*.65);p.armor-=absorbed;p.hp-=n-absorbed;if(p.hp<=0){p.hp=0;running=false;saveGame();$('panel').classList.remove('hidden');$('panel').querySelector('h2').textContent='YOU DID NOT MAKE IT';$('panel').querySelector('p').textContent='You can retry this same raid. Retrying costs 50 credits.';$('start').textContent='RETRY RAID (-50 CREDITS)';}updateHud()}
+function retryRaid(){stamina=staminaMax;sprinting=false;cash=Math.max(0,cash-50);p.hp=maxHealth();p.armor=Math.min(maxArmor(),50);p.x=3.4;p.y=3.4;p.a=.1;mode='raid';map=raid;resetRaid();reload=0;$('place').textContent='ZONE 7';$('panel').classList.add('hidden');$('start').textContent='ENTER BUNKER';running=true;saveGame();say('Raid '+raidsDone+'/20 restarted. 50 credits deducted.');updateHud()}
+function update(dt){if(!running)return;if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)$('message').style.opacity=0}if(flash>0)flash-=dt;if(reload>0){reload-=dt;if(reload<=0){let need=weapons[gun].mag-ammo,take=Math.min(need,reserve);ammo+=take;reserve-=take;updateHud()}}
+ let moving=!!(keys.w||keys.s||keys.a||keys.d||keys.ArrowUp||keys.ArrowDown),sprintRequested=mode==="raid"&&!!keys.shift&&moving&&stamina>0;sprinting=sprintRequested;if(sprinting)stamina=Math.max(0,stamina-dt/3);else stamina=Math.min(staminaMax,stamina+dt/3);let sprintMultiplier=sprinting?1.65:1;let speed=3.1*dt*(buff==="legendary"?1.5:buff==="adrenaline"?1.2:1)*sprintMultiplier,move=0,strafe=0;if(keys.w||keys.ArrowUp)move+=speed;if(keys.s||keys.ArrowDown)move-=speed;if(keys.a)strafe-=speed;if(keys.d)strafe+=speed;if(keys['arrowleft'])p.a-=2.1*dt;if(keys['arrowright'])p.a+=2.1*dt;if(keys['arrowup'])p.pitch=Math.min(Math.PI/4,p.pitch+1.5*dt);if(keys['arrowdown'])p.pitch=Math.max(-Math.PI/4,p.pitch-1.5*dt);
+ let nx=p.x+Math.cos(p.a)*move-Math.sin(p.a)*strafe,ny=p.y+Math.sin(p.a)*move+Math.cos(p.a)*strafe;if(!wall(nx,p.y))p.x=nx;if(!wall(p.x,ny))p.y=ny;
+ if(mode==='raid'){for(const b of [...bots,...(boss&&boss.hp>0?[boss]:[])]){if(b.hp<=0)continue;pushMonsterOut(b);let dx=p.x-b.x,dy=p.y-b.y,d=Math.hypot(dx,dy);if(d<18&&clearSight(b.x,b.y,p.x,p.y)){
+ if(b===boss)bossBarRevealed=true;
+ let step=((b===boss ? .82 : 1.2)+(raidsDone-1)*.035)*(b===boss?1.3:1.7);step*=dt;let moveX=dx/d*step,moveY=dy/d*step;
+ // Move along each axis only when the monster's full collision radius stays clear.
+ let nextX=b.x+moveX,nextY=b.y;
+ if(!monsterBlocked(nextX,nextY))b.x=nextX;
+ nextX=b.x;nextY=b.y+moveY;
+ if(!monsterBlocked(nextX,nextY))b.y=nextY;
+ pushMonsterOut(b);
+ if(d<(b===boss?1.35:.9)){b.cool=(b.cool||0)-dt;if(b.cool<=0){damage((b===boss?18:8)+(raidsDone-1));b.cool=b===boss?1.25:1.0}}
+}}}
+}
+
+function drawHeldWeapon(){
+ const cx=innerWidth/2, base=innerHeight+28;
+ const scale=Math.max(.72,Math.min(1.18,innerWidth/1050));
+ ctx.save();
+ ctx.translate(cx,base);
+ ctx.scale(scale,scale);
+ ctx.lineJoin='round';ctx.lineCap='round';
+ const metal=ctx.createLinearGradient(-30,-230,35,-20);
+ metal.addColorStop(0,'#77838a');metal.addColorStop(.28,'#303b42');metal.addColorStop(.7,'#11191e');metal.addColorStop(1,'#59636a');
+ const dark='#10171c',edge='#849098',highlight='rgba(220,235,240,.28)';
+ function shape(points,fill,stroke=edge,width=2){
+  ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+ }
+ function rect(x,y,w,h,r,fill,stroke=edge){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+ }
+ // The weapon is drawn in a first-person, slightly angled view at the bottom of the screen.
+ if(gun===0){
+  // Compact service pistol with a short slide, muzzle, grip and trigger guard.
+  shape([[-22,-75],[-34,-100],[-31,-174],[-22,-190],[23,-190],[32,-173],[30,-105],[18,-78]],'#202a30');
+  rect(-17,-245,34,88,6,metal);rect(-13,-256,26,17,3,'#141c21');
+  rect(-20,-177,40,34,5,'#48545b');rect(-15,-171,30,5,2,'#a0aaae');
+  shape([[-18,-99],[18,-99],[23,-45],[12,8],[-16,8],[-24,-42]],'#263238');
+  shape([[-12,-92],[12,-92],[14,-45],[4,-20],[-13,-28]],'#111a1f');
+  rect(-8,-212,16,7,2,'#11191e',null);rect(-4,-188,8,10,2,'#0c1216',null);
+  ctx.beginPath();ctx.arc(2,-86,12,Math.PI,Math.PI*1.85);ctx.strokeStyle='#a0aaae';ctx.lineWidth=4;ctx.stroke();
+ }else if(gun===1){
+  // Assault rifle: long narrow barrel, receiver, stock and curved magazine.
+  shape([[-27,-92],[-48,-125],[-42,-183],[-25,-205],[22,-205],[38,-177],[35,-120],[20,-88]],'#222c32');
+  rect(-15,-258,30,105,5,metal);
+  rect(-10,-278,20,28,3,'#202a30');
+  rect(-22,-177,44,96,7,metal);
+  rect(-37,-155,74,44,7,'#303c43');
+  rect(-31,-148,62,7,2,'#9aa5aa');
+  shape([[-16,-87],[16,-87],[27,-22],[9,7],[-18,-4]],'#202a2b');
+  shape([[-12,-90],[12,-90],[18,-35],[4,-18],[-13,-30]],'#4a555a');
+  shape([[-39,-139],[-57,-130],[-52,-76],[-34,-59],[-23,-91]],'#354148');
+  rect(-7,-220,14,13,2,'#12191d');
+  // handguard vents
+  for(let i=0;i<5;i++)rect(-26+i*11,-166,5,13,2,'#11191e',null);
+  rect(28,-140,7,26,2,'#171f24',null);
+ }else if(gun===2){
+  // Shotgun: broad pump, thick single barrel and prominent tubular magazine.
+  shape([[-34,-80],[-53,-115],[-48,-205],[-29,-230],[29,-230],[48,-202],[43,-112],[24,-80]],'#263139');
+  rect(-13,-310,26,165,5,metal);
+  rect(-20,-285,40,27,5,'#171f24');
+  rect(-31,-194,62,91,10,'#39464d');
+  rect(-25,-182,50,13,4,'#68747a');
+  rect(-20,-100,40,79,8,'#20292e');
+  shape([[-14,-93],[14,-93],[24,-20],[7,8],[-20,-2]],'#293237');
+  rect(-7,-294,14,15,2,'#12191d');
+  rect(-40,-165,80,18,7,'#161f24');
+  for(let i=0;i<4;i++)rect(-27+i*18,-188,8,7,2,'#a0aaad',null);
+ }else{
+  // Sniper rifle: extra-long barrel, large scope and adjustable stock.
+  shape([[-30,-82],[-51,-119],[-43,-204],[-23,-230],[25,-230],[43,-197],[35,-112],[17,-80]],'#263139');
+  rect(-9,-342,18,215,4,metal);
+  rect(-5,-365,10,25,2,'#161f24');
+  rect(-31,-214,62,78,8,'#303b42');
+  rect(-19,-274,38,60,8,'#182229');
+  rect(-27,-302,54,24,8,'#35434b');
+  rect(-17,-325,34,24,7,'#141d23');
+  rect(-8,-322,16,17,6,'#6b858e');
+  rect(-38,-165,76,17,6,'#171f24');
+  shape([[-17,-91],[17,-91],[25,-20],[7,8],[-20,-2]],'#202a2f');
+  rect(-31,-120,62,17,5,'#56636a');
+  rect(-7,-355,14,6,2,'#9aa8ad',null);
+ }
+ // Common receiver highlights and subtle weapon silhouette shading.
+ ctx.strokeStyle=highlight;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-18,-185);ctx.lineTo(-18,-112);ctx.stroke();
+ ctx.fillStyle='#080d11';ctx.beginPath();ctx.ellipse(0,-12,48,15,0,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+
+function render(){
+ W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);let w=innerWidth,h=innerHeight;
+ const camX=thirdPerson?p.x-Math.cos(p.a)*1.85:p.x;
+ const camY=thirdPerson?p.y-Math.sin(p.a)*1.85:p.y;
+ const cameraBlocked=thirdPerson&&wall(camX,camY);
+ const viewX=cameraBlocked?p.x:camX, viewY=cameraBlocked?p.y:camY;
+ const horizon=Math.max(h*.12,Math.min(h*.88,h/2+Math.tan(p.pitch)*h*.55));ctx.fillStyle='#111820';ctx.fillRect(0,0,w,horizon);ctx.fillStyle=mode==='bunker'?'#303638':'#343b32';ctx.fillRect(0,horizon,w,h-horizon);
+ let cols=Math.ceil(w/3);zbuf=new Array(cols);
+ for(let i=0;i<cols;i++){let cam=(i*3/w-.5)*1.15,ang=p.a+Math.atan(cam),dist=45,hit=false,hitX=0,hitY=0;
+ for(let d=.04;d<70;d+=.035){let x=viewX+Math.cos(ang)*d,y=viewY+Math.sin(ang)*d;if(wall(x,y)){dist=d;hit=true;hitX=Math.floor(x);hitY=Math.floor(y);break}}
+ let corrected=dist*Math.cos(Math.atan(cam));zbuf[i]=corrected;let wh=Math.min(h,h/(corrected*.78)),top=horizon-wh/2;
+ let shade=Math.max(32,178-corrected*8.5),pattern=(hitX*7+hitY*11)%4;
+ let palettes=mode==='bunker'?[[105,119,124],[119,111,91],[82,103,108],[132,126,109]]:[[91,105,87],[112,91,72],[83,99,112],[126,113,83]];
+ let base=palettes[pattern],variation=((hitX*13+hitY*5)%3)*5;
+ let r=Math.max(0,base[0]*shade/150+variation),g=Math.max(0,base[1]*shade/150+variation),b=Math.max(0,base[2]*shade/150+variation);
+ ctx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;ctx.fillRect(i*3,top,4,wh);
+ if(hit&&wh>24){let band=((hitY+hitX)%3===0)?0.34:0.68;ctx.fillStyle='rgba(8,13,15,.28)';ctx.fillRect(i*3,top+wh*band,4,Math.max(1,wh*.012));if((hitX+hitY)%2===0){ctx.fillStyle='rgba(220,220,190,.10)';ctx.fillRect(i*3,top+wh*.18,1,wh*.42)}}
+ if(hit&&corrected<2.5){ctx.fillStyle='rgba(220,224,210,.18)';ctx.fillRect(i*3,top,4,Math.max(1,wh*.018))}
+ }
+ function sprite(x,y,color,kind,size=1,variant=0){let dx=x-viewX,dy=y-viewY,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)-p.a;a=Math.atan2(Math.sin(a),Math.cos(a));if(Math.abs(a)>0.85||(d>.45&&!clearSight(viewX,viewY,x,y)))return;let sx=w/2+Math.tan(a)*w*.78,sy=horizon,scale=Math.min(h*.8,h/(Math.max(d,.2)*.8))*size,ix=Math.floor(sx/3);if(ix<0||ix>=zbuf.length||d>zbuf[ix]+.25)return;
+ if(kind==='exit'){
+  ctx.save();ctx.translate(sx,sy);ctx.fillStyle='#17251c';ctx.fillRect(-scale*.34,-scale*.52,scale*.68,scale*1.04);
+  ctx.strokeStyle='#62ff88';ctx.lineWidth=Math.max(2,scale*.055);ctx.strokeRect(-scale*.34,-scale*.52,scale*.68,scale*1.04);
+  ctx.fillStyle='#405d49';ctx.fillRect(-scale*.27,-scale*.45,scale*.54,scale*.9);
+  ctx.strokeStyle='#9bc9a4';ctx.lineWidth=Math.max(1,scale*.025);ctx.strokeRect(-scale*.27,-scale*.45,scale*.54,scale*.9);
+  ctx.fillStyle='#d5e9ce';ctx.fillRect(-scale*.20,-scale*.34,scale*.40,scale*.08);
+  ctx.fillStyle='#b7d9bd';ctx.beginPath();ctx.arc(scale*.17,scale*.04,Math.max(2,scale*.035),0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#55ff78';ctx.shadowColor='#42ff72';ctx.shadowBlur=scale*.18;ctx.fillRect(-scale*.20,-scale*.18,scale*.40,scale*.025);
+  ctx.restore();return;
+ }
+ if(kind==='chest'){
+  ctx.save();ctx.translate(sx,sy);const bw=scale*.58,bh=scale*.42;ctx.fillStyle='#5b3b1e';ctx.fillRect(-bw/2,-bh/2,bw,bh);ctx.fillStyle='#b17a35';ctx.fillRect(-bw/2,-bh/2,bw,bh*.28);ctx.strokeStyle='#f2c56b';ctx.lineWidth=Math.max(2,scale*.035);ctx.strokeRect(-bw/2,-bh/2,bw,bh);ctx.fillStyle='#ffe39a';ctx.fillRect(-scale*.045,-bh*.18,scale*.09,bh*.36);ctx.restore();return;
+ }
+ if(['storage','armoury','medical'].includes(kind)){
+  ctx.save();ctx.translate(sx,sy);
+  const bw=scale*.64,bh=scale*.72;
+  ctx.fillStyle='rgba(5,10,14,.88)';ctx.fillRect(-bw*.52,-bh*.82,bw*1.04,bh*.9);
+  ctx.lineWidth=Math.max(2,scale*.035);
+  if(kind==='storage'){
+   ctx.fillStyle='#9a7440';ctx.fillRect(-bw*.42,-bh*.68,bw*.84,bh*.62);
+   ctx.strokeStyle='#f0c66b';ctx.strokeRect(-bw*.42,-bh*.68,bw*.84,bh*.62);
+   ctx.fillStyle='#d8b16a';ctx.fillRect(-bw*.08,-bh*.64,bw*.16,bh*.54);
+   ctx.fillStyle='#f7d98c';ctx.fillRect(-bw*.42,-bh*.40,bw*.84,bh*.07);
+  }else if(kind==='armoury'){
+   ctx.fillStyle='#344c5d';ctx.fillRect(-bw*.40,-bh*.68,bw*.80,bh*.62);
+   ctx.strokeStyle='#8fd0ed';ctx.strokeRect(-bw*.40,-bh*.68,bw*.80,bh*.62);
+   ctx.strokeStyle='#e2edf2';ctx.lineWidth=Math.max(3,scale*.055);
+   ctx.beginPath();ctx.moveTo(-bw*.22,-bh*.52);ctx.lineTo(bw*.22,-bh*.52);ctx.moveTo(0,-bh*.60);ctx.lineTo(0,-bh*.36);ctx.stroke();
+  }else{
+   ctx.fillStyle='#315b49';ctx.fillRect(-bw*.40,-bh*.68,bw*.80,bh*.62);
+   ctx.strokeStyle='#8bf0b0';ctx.strokeRect(-bw*.40,-bh*.68,bw*.80,bh*.62);
+   ctx.fillStyle='#f2f7ef';ctx.fillRect(-bw*.09,-bh*.60,bw*.18,bh*.45);
+   ctx.fillRect(-bw*.28,-bh*.45,bw*.56,bh*.15);
+  }
+  ctx.textAlign='center';ctx.font=`bold ${Math.max(10,Math.min(18,scale*.16))}px system-ui`;
+  ctx.lineWidth=3;ctx.strokeStyle='#071014';
+  const label=kind==='storage'?'STORAGE':kind==='armoury'?'ARMOURY':'MEDICAL';
+  ctx.strokeText(label,sx,sy-scale*.9);ctx.fillStyle='#fff';ctx.fillText(label,sx,sy-scale*.9);
+  ctx.restore();return;
+ }
+ if(kind==='monster'||kind==='boss'){
+  const bossMode=kind==='boss';
+  // Procedural 3D-style quadruped creature: shaded torso, shoulder/hip,
+  // low head, four animated legs, claws and dorsal spikes.
+  const t=performance.now()*.018+(x*7+y*11), gait=Math.sin(t);
+  const bodyY=sy+scale*.12, bodyW=scale*.43, bodyH=scale*.22;
+  ctx.save();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  // Ground shadow
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(sx,sy+scale*.43,scale*.39,scale*.075,0,0,Math.PI*2);ctx.fill();
+  // Four legs with a much larger bounding/galloping stride.
+  // The paired front and rear legs alternate to sell a charging run.
+  const legXs=[-.25,-.10,.10,.25];
+  for(let i=0;i<4;i++){
+   const front=i>=2, phase=t+(i%2?Math.PI:0)+(front?Math.PI:0);
+   const stride=Math.sin(phase)*scale*.19;
+   const lift=Math.max(0,Math.cos(phase))*scale*.10;
+   const lx=sx+scale*legXs[i];
+   const hipY=bodyY+(front?scale*.015:scale*.035);
+   const kneeX=lx+(front?scale*.025:-scale*.025)+stride*.55;
+   const kneeY=sy+scale*.29-lift*.55;
+   const pawX=lx+stride, pawY=sy+scale*.405-lift;
+   ctx.strokeStyle='#172019';ctx.lineWidth=Math.max(2,scale*.095);
+   ctx.beginPath();ctx.moveTo(lx,hipY);ctx.lineTo(kneeX,kneeY);ctx.lineTo(pawX,pawY);ctx.stroke();
+   ctx.strokeStyle='#536b43';ctx.lineWidth=Math.max(1.5,scale*.052);
+   ctx.beginPath();ctx.moveTo(lx,hipY);ctx.lineTo(kneeX,kneeY);ctx.lineTo(pawX,pawY);ctx.stroke();
+   ctx.fillStyle='#b8c5a0';ctx.beginPath();ctx.ellipse(pawX,pawY,scale*.078,scale*.035,0,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#d6d7b7';ctx.lineWidth=Math.max(1,scale*.018);
+   for(let c=0;c<3;c++){ctx.beginPath();ctx.moveTo(pawX-scale*.035+c*scale*.025,pawY+scale*.005);ctx.lineTo(pawX-scale*.045+c*scale*.025,pawY+scale*.045);ctx.stroke();}
+  }
+  // Muscular low-slung body with layered shading
+  const grad=ctx.createLinearGradient(sx,bodyY-scale*.2,sx,bodyY+scale*.27);
+  grad.addColorStop(0,bossMode?'#ff9b91':'#a0b27a');grad.addColorStop(.45,color);grad.addColorStop(1,bossMode?'#4b0808':'#263a2b');
+  ctx.fillStyle='#101810';ctx.beginPath();ctx.ellipse(sx,bodyY,bodyW,bodyH,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(sx,bodyY-scale*.015,bodyW*.94,bodyH*.86,0,0,Math.PI*2);ctx.fill();
+  // Rounded shoulders and haunches, kept mostly behind the front-facing head.
+  ctx.fillStyle=bossMode?'#a51e1e':'#78915b';ctx.beginPath();ctx.ellipse(sx-scale*.19,bodyY+scale*.015,scale*.15,scale*.18,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=bossMode?'#711010':'#40583b';ctx.beginPath();ctx.ellipse(sx+scale*.19,bodyY+scale*.015,scale*.15,scale*.18,0,0,Math.PI*2);ctx.fill();
+  // Neck and broad head point directly toward the player/camera.
+  ctx.fillStyle=bossMode?'#650b0b':'#344b32';ctx.beginPath();ctx.ellipse(sx,bodyY+scale*.075,scale*.23,scale*.18,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=bossMode?'#d83b32':'#839b62';ctx.beginPath();ctx.ellipse(sx,bodyY+scale*.12,scale*.205,scale*.145,0,0,Math.PI*2);ctx.fill();
+  // Symmetrical brow ridges, two glowing eyes and a central snout.
+  ctx.fillStyle=bossMode?'#4c0808':'#263724';
+  ctx.beginPath();ctx.ellipse(sx-scale*.105,bodyY+scale*.045,scale*.105,scale*.055,-.15,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(sx+scale*.105,bodyY+scale*.045,scale*.105,scale*.055,.15,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=bossMode?'#fff1a6':'#e9ff9a';ctx.shadowColor=bossMode?'#ff3024':'#c9ff72';ctx.shadowBlur=scale*.09;
+  ctx.beginPath();ctx.arc(sx-scale*.105,bodyY+scale*.055,Math.max(2,scale*.03),0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sx+scale*.105,bodyY+scale*.055,Math.max(2,scale*.03),0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle=bossMode?'#310606':'#202b20';ctx.beginPath();ctx.ellipse(sx,bodyY+scale*.17,scale*.115,scale*.075,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=bossMode?'#ffb6a6':'#d6d7b7';ctx.beginPath();ctx.arc(sx-scale*.045,bodyY+scale*.15,Math.max(1.5,scale*.018),0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(sx+scale*.045,bodyY+scale*.15,Math.max(1.5,scale*.018),0,Math.PI*2);ctx.fill();
+  // Ears/horns and jagged dorsal ridge along the back.
+  ctx.fillStyle=bossMode?'#4c0808':'#263724';ctx.beginPath();
+  ctx.moveTo(sx-scale*.15,bodyY-scale*.02);ctx.lineTo(sx-scale*.24,bodyY-scale*.18);ctx.lineTo(sx-scale*.045,bodyY-scale*.09);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(sx+scale*.15,bodyY-scale*.02);ctx.lineTo(sx+scale*.24,bodyY-scale*.18);ctx.lineTo(sx+scale*.045,bodyY-scale*.09);ctx.closePath();ctx.fill();
+  ctx.fillStyle=bossMode?'#4d0909':'#1b291c';ctx.beginPath();
+  for(let k=0;k<5;k++){let px=sx-scale*.28+k*scale*.14;ctx.lineTo(px,bodyY-scale*(.16+(k%2)*.10));ctx.lineTo(px+scale*.07,bodyY-scale*.04);}
+  ctx.closePath();ctx.fill();
+  // Individual monster mutations: plated brute, horned stalker and infected variant.
+  if(variant===1){
+   // Armoured brute: broad steel-green back plates and shoulder spikes.
+   ctx.fillStyle='#263b43';ctx.strokeStyle='#a8bdba';ctx.lineWidth=Math.max(1.5,scale*.018);
+   for(let k=0;k<3;k++){
+    const px=sx-scale*(.19-k*.01);
+    ctx.beginPath();ctx.moveTo(px-scale*.075,bodyY-scale*.08);ctx.lineTo(px,bodyY-scale*.27);ctx.lineTo(px+scale*.085,bodyY-scale*.07);ctx.closePath();ctx.fill();ctx.stroke();
+   }
+   ctx.fillStyle='#b2c5c0';ctx.fillRect(sx-scale*.29,bodyY+scale*.01,scale*.12,scale*.045);
+   ctx.fillRect(sx+scale*.17,bodyY+scale*.01,scale*.12,scale*.045);
+  }else if(variant===2){
+   // Long-horned stalker: tall crown horns and a narrow, pale face.
+   ctx.fillStyle='#d0d5ad';ctx.beginPath();
+   ctx.moveTo(sx-scale*.13,bodyY+scale*.01);ctx.lineTo(sx-scale*.20,bodyY-scale*.38);ctx.lineTo(sx-scale*.045,bodyY-scale*.13);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.moveTo(sx+scale*.13,bodyY+scale*.01);ctx.lineTo(sx+scale*.20,bodyY-scale*.38);ctx.lineTo(sx+scale*.045,bodyY-scale*.13);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#b9c88c';ctx.beginPath();ctx.ellipse(sx,bodyY+scale*.13,scale*.105,scale*.13,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#ffcf68';ctx.shadowColor='#ff9e42';ctx.shadowBlur=scale*.12;
+   ctx.beginPath();ctx.arc(sx-scale*.105,bodyY+scale*.055,Math.max(2,scale*.034),0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.arc(sx+scale*.105,bodyY+scale*.055,Math.max(2,scale*.034),0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  }else if(variant===3){
+   // Infected monster: dark red hide, glowing sores and a toxic mouth.
+   ctx.fillStyle='rgba(190,55,42,.85)';
+   for(const [ox,oy,r] of [[-.22,-.02,.045],[.18,.02,.052],[-.08,.12,.035],[.12,-.10,.03]]){
+    ctx.beginPath();ctx.arc(sx+scale*ox,bodyY+scale*oy,scale*r,0,Math.PI*2);ctx.fill();
+   }
+   ctx.fillStyle='#ffb04d';ctx.shadowColor='#ff4b25';ctx.shadowBlur=scale*.15;
+   ctx.beginPath();ctx.arc(sx-scale*.105,bodyY+scale*.055,Math.max(2,scale*.038),0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.arc(sx+scale*.105,bodyY+scale*.055,Math.max(2,scale*.038),0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+   ctx.fillStyle='#ff6b4e';ctx.fillRect(sx-scale*.075,bodyY+scale*.16,scale*.15,scale*.025);
+  }
+  ctx.restore();
+ }
+ else{ctx.fillStyle=color;ctx.fillRect(sx-scale*.18,sy-scale*.12,scale*.36,scale*.25);ctx.fillStyle='#e4e6a1';ctx.fillRect(sx-scale*.05,sy-scale*.17,scale*.1,scale*.05)}
+ }
+ if(mode==='raid'){for(const c of chests)if(!c.opened)sprite(c.x,c.y,'#c99a45','chest',.55);for(const l of loot)if(!l.taken)sprite(l.x,l.y,l.type==='cash'?'#d9b84e':l.type==='med'?'#e6e6e6':l.type==='armor'?'#78a7b8':'#a8b4a0','loot',.28);for(const b of bots)if(b.hp>0)sprite(b.x,b.y,b.type===3?'#765044':b.type===2?'#6d8060':b.type===1?'#687b83':'#66834e','monster',.95,b.type);
+  if(boss&&boss.hp>0)sprite(boss.x,boss.y,'#c51f1f','boss',1.75,3);
+  sprite(52.4,36.4,'#58ed73','exit',.95);
+  if(bots.length>0&&killsThisRaid>=killsToExtract){
+   let dx=52.4-p.x,dy=36.4-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx)-p.a;a=Math.atan2(Math.sin(a),Math.cos(a));
+   if(Math.abs(a)<0.85&&d>.2&&clearSight(p.x,p.y,52.4,36.4)){
+    let sx=w/2+Math.tan(a)*w*.78,sy=horizon,ix=Math.floor(sx/3);
+    if(ix>=0&&ix<zbuf.length&&d<zbuf[ix]+.25){
+     let scale=Math.min(h*.8,h/(d*.8));
+     ctx.save();ctx.textAlign='center';ctx.font=`bold ${Math.max(14,Math.min(30,scale*.22))}px system-ui`;
+     ctx.lineWidth=4;ctx.strokeStyle='#031007';ctx.strokeText('EXTRACTION',sx,sy-scale*.62);
+     ctx.fillStyle='#55ff78';ctx.shadowColor='#36ff65';ctx.shadowBlur=14;ctx.fillText('EXTRACTION',sx,sy-scale*.62);ctx.restore();
+    }
+   }
+  }
+ }
+ else{sprite(5.5,4.5,'#d0b45c','storage',.82);sprite(8.5,2.5,'#8b9ba8','armoury',.82);sprite(8.5,6.2,'#6a9e83','medical',.82);sprite(1.3,4.5,'#4fe477','exit',.7)}
+ 
+ // Festive bunker-season decorations: a lit garland and drifting snow.
+ ctx.save();
+ ctx.strokeStyle='rgba(28,48,35,.95)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,12);ctx.quadraticCurveTo(w*.25,48,w*.5,17);ctx.quadraticCurveTo(w*.75,0,w,28);ctx.stroke();
+ const bulbs=['#ff4545','#ffd34e','#55e889','#5aaaff','#fff0d1'];
+ for(let i=0;i<18;i++){let x=(i/17)*w,y=20+Math.sin(i*.72)*13;ctx.fillStyle=bulbs[i%bulbs.length];ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=10;ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill()}
+ ctx.shadowBlur=0;
+ for(let i=0;i<34;i++){let x=(i*97+performance.now()*.018*(i%3+1))%w,y=(i*61+performance.now()*.035*(i%4+1))%h;ctx.fillStyle='rgba(240,248,255,.58)';ctx.beginPath();ctx.arc(x,y,1+(i%3)*.45,0,Math.PI*2);ctx.fill()}
+ ctx.restore();
+ // Short-lived firing effects: a bright travelling tracer, muzzle flash and hit sparks.
+ const fxNow=performance.now();
+ bulletEffects=bulletEffects.filter(e=>fxNow-e.born<e.life*1000);
+ for(const e of bulletEffects){
+  const age=(fxNow-e.born)/1000,progress=Math.min(1,age/e.life),alpha=1-progress;
+  ctx.save();
+  if(e.kind==='tracer'){
+   const hx=e.x1+(e.x2-e.x1)*progress,hy=e.y1+(e.y2-e.y1)*progress;
+   const tx=e.x1+(e.x2-e.x1)*Math.max(0,progress-.30),ty=e.y1+(e.y2-e.y1)*Math.max(0,progress-.30);
+   ctx.globalAlpha=alpha;ctx.lineCap='round';ctx.strokeStyle=gun===2?'#ffcf72':'#fff3a6';ctx.shadowColor='#ff9d32';ctx.shadowBlur=16;ctx.lineWidth=gun===2?5:3;
+   ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(hx,hy);ctx.stroke();
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx,hy,gun===2?4:2.5,0,Math.PI*2);ctx.fill();
+   if(progress<.55){ctx.globalAlpha=alpha*(1-progress);ctx.translate(e.x1,e.y1);ctx.rotate(fxNow*.05);ctx.fillStyle='#fff2a1';ctx.shadowBlur=22;ctx.beginPath();ctx.moveTo(-4,-8);ctx.lineTo(0,-25);ctx.lineTo(4,-8);ctx.lineTo(12,0);ctx.lineTo(4,7);ctx.lineTo(0,20);ctx.lineTo(-4,7);ctx.lineTo(-12,0);ctx.closePath();ctx.fill();}
+  }else if(e.kind==='explosion'){
+   ctx.globalAlpha=alpha;ctx.translate(e.x,e.y);ctx.strokeStyle='#ffb33d';ctx.fillStyle='rgba(255,92,20,.35)';ctx.shadowColor='#ff5b19';ctx.shadowBlur=26;ctx.lineWidth=5;
+   const radius=12+progress*76;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+   ctx.fillStyle='rgba(255,230,150,'+(1-progress)+')';ctx.beginPath();ctx.arc(0,0,Math.max(2,30*(1-progress)),0,Math.PI*2);ctx.fill();
+  }else{
+   ctx.globalAlpha=alpha;ctx.translate(e.x,e.y);ctx.strokeStyle='#ffcf65';ctx.fillStyle='#fff4bd';ctx.shadowColor='#ff7b28';ctx.shadowBlur=15;ctx.lineWidth=2;
+   for(let i=0;i<8;i++){let a=i*Math.PI/4,r=5+progress*17;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.35,Math.sin(a)*r*.35);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke();}
+   ctx.beginPath();ctx.arc(0,0,Math.max(1,5-progress*4),0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ }
+ drawRemotePlayers(w,h,horizon);
+ if(thirdPerson&&mode==='raid'){
+  const moving=!!(keys.w||keys.s||keys.a||keys.d||keys.arrowup||keys.arrowdown);
+  const sprintingNow=!!(keys.shift&&moving&&stamina>0);
+  const gait=performance.now()*(sprintingNow?.018:.010)*(moving?1:0);
+  const stride=moving?Math.sin(gait):0, lift=moving?Math.max(0,Math.cos(gait))*(sprintingNow?8:4):0;
+  const foot=h*.91, unit=Math.max(1,Math.min(w,h)/420);
+  ctx.save();ctx.translate(w/2,foot);ctx.scale(unit,unit);
+  ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(0,2,25,7,0,0,Math.PI*2);ctx.fill();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  for(const side of [-1,1]){
+   const swing=stride*(sprintingNow?13:8)*side;
+   ctx.strokeStyle='#18232a';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(side*7,-30);ctx.lineTo(side*8+swing,-12+lift*.25);ctx.lineTo(side*9+swing,-2+lift*.2);ctx.stroke();
+   ctx.fillStyle='#080d11';ctx.fillRect(side*9+swing-5,-5+lift*.2,11,5);
+  }
+  ctx.fillStyle='#263b36';ctx.fillRect(-13,-63,26,35);ctx.fillStyle='#53634b';ctx.fillRect(-11,-61,22,29);
+  ctx.fillStyle='#18272a';ctx.fillRect(-17,-58,5,23);ctx.fillRect(12,-58,5,23);
+  ctx.fillStyle='#9b8054';ctx.fillRect(-8,-53,16,5);ctx.fillRect(-8,-43,16,5);
+  ctx.fillStyle='#b18b69';ctx.beginPath();ctx.arc(0,-73,9,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#34443c';ctx.beginPath();ctx.arc(0,-77,10,Math.PI,Math.PI*2);ctx.fillRect(-10,-77,20,5);
+  for(const side of [-1,1]){
+   const swing=stride*(sprintingNow?11:6)*side;
+   ctx.strokeStyle='#53634b';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(side*12,-57);ctx.lineTo(side*17+swing,-39);ctx.stroke();
+   ctx.fillStyle='#b18b69';ctx.beginPath();ctx.arc(side*17+swing,-38,4,0,Math.PI*2);ctx.fill();
+  }
+  ctx.strokeStyle='#11191d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(7,-53);ctx.lineTo(24,-42);ctx.lineTo(34,-42);ctx.stroke();
+  ctx.restore();
+ }else{drawHeldWeapon();}
+ if(flash>0){ctx.fillStyle='#fff9';ctx.fillRect(w/2-2,h/2-2,4,4)}
+}
+let lastLiveMapRefresh=0;
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);updateHud();
+ if(netReady&&t-lastNetSend>100){lastNetSend=t;broadcastMyState();}
+ for(const id in remotePlayers){if(t-(remotePlayers[id].lastSeen||t)>6000)delete remotePlayers[id];}
+ updateSquadCount();render();
+ if(!$('gameMenu').classList.contains('hidden')&&!$('menu-map').classList.contains('hidden')&&t-lastLiveMapRefresh>100){renderMenuMap();lastLiveMapRefresh=t;}
+ requestAnimationFrame(loop)}
+$('start').onclick=()=>{if($('start').textContent==='RETRY RAID (-50 CREDITS)'){retryRaid()}else if($('start').textContent==='RETURN TO BUNKER'){p.hp=maxHealth();p.armor=Math.min(maxArmor(),50);cash=0;ammo=30;reserve=120;if(finishRaidCycle()){$('panel').querySelector('h2').textContent='NEW CYCLE — BACK TO ZERO';$('panel').querySelector('p').textContent='You completed 20 raids. All money, equipment and progression have been reset. The next cycle starts at raid 1.';}enterBunker(false);saveGame()}else{running=true;$('panel').classList.add('hidden');if(mode==='bunker')say('Bunker secure. Find the RAID EXIT and press E.');}};
+window.addEventListener('keydown',e=>{const key=e.key.toLowerCase();if(key==='v'&&!e.repeat){thirdPerson=!thirdPerson;say(thirdPerson?'Third-person view':'First-person view');e.preventDefault();return;}if(key==='p'&&!e.repeat){if(!$('gameMenu').classList.contains('hidden')){if(!$('menu-map').classList.contains('hidden'))closeGameMenu();else openGameMenu('map')}else openGameMenu('map');return}if(key==='m'&&!e.repeat){if(!$('gameMenu').classList.contains('hidden'))closeGameMenu();else openGameMenu('inventory');return}if(e.key==='Escape'&&!$('gameMenu').classList.contains('hidden')){closeGameMenu();return}if(e.key==='Escape'&&!$('shop').classList.contains('hidden')){closeShop();return}if(e.key==='Escape'&&!$('medStation').classList.contains('hidden')){closeMedStation();return}keys[key]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(key==='e')interact();if(key==='r')reloadGun();if(key==='g'&&!e.repeat)throwGrenade();if(key==='l'&&!e.repeat)useMedkit();if('0123'.includes(e.key)){const choice=+e.key;if(ownedGuns.includes(choice)){gun=choice;ammo=Math.min(ammo,weapons[gun].mag);say(weapons[gun].name+' selected')}else say('Buy the '+weapons[choice].name+' in the bunker shop first.')}if(e.key===' ')shoot()});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+$('closeShop').addEventListener('click',closeShop);
+$('closeMed').addEventListener('click',closeMedStation);
+document.querySelectorAll('[data-heal]').forEach(button=>button.addEventListener('click',()=>buyTreatment(button.dataset.heal)));
+document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>buyItem(button.dataset.buy)));
+
+canvas.addEventListener('click',()=>{if(running&&mode==='raid')shoot()});
+// Mouse movement only moves the aiming reticle; it does not turn the player.
+window.addEventListener('mousemove',e=>{aimX=e.clientX;aimY=e.clientY;$('cross').style.left=aimX+'px';$('cross').style.top=aimY+'px';});
+
+window.addEventListener('resize',()=>{aimX=innerWidth/2;aimY=innerHeight/2;$('cross').style.left=aimX+'px';$('cross').style.top=aimY+'px';});
+$('hostRoom').addEventListener('click',()=>startPeer(true));
+$('joinRoom').addEventListener('click',()=>{const code=$('joinCode').value.trim();if(code)joinPeerRoom(code);else setNetStatus("Type your friend's room code first.");});
+$('leaveRoom').addEventListener('click',leaveNetRoom);
+$('readyButton').addEventListener('click',()=>{
+ if(!netConnections.some(c=>c.open)){setNetStatus('Connect to a friend before readying up.');return;}
+ localReady=!localReady;sendNet({type:'ready',value:localReady});broadcastMyState();updateSquadCount();
+});
+$('launchRaid').addEventListener('click',()=>{
+ const peers=Object.values(remotePlayers).filter(r=>r&&r.lastSeen&&performance.now()-r.lastSeen<7000);
+ if(netRole!=='host'||!localReady||peers.some(r=>!r.ready)||!netConnections.some(c=>c.open)){setNetStatus('Everyone in the squad must be connected and ready.');return;}
+ raidLaunched=true;sendNet({type:'deploy'});startRaid();running=true;$('panel').classList.add('hidden');say('Squad deployed! Stay together.');
+});
+
+map=bunker;loadGame();updateArmourUI();updateHud();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
